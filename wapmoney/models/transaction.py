@@ -1,4 +1,5 @@
 from sqlalchemy import Column, Integer, Numeric, String, DateTime, ForeignKey, Index
+from sqlalchemy.orm import relationship
 from datetime import datetime
 from models import db
 
@@ -15,6 +16,10 @@ class Transaction(db.Model):
     timestamp = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)
     status = Column(String(20), default='completed', nullable=False, index=True)
+    
+    # Relaciones para optimizar queries
+    sender = relationship("User", foreign_keys=[sender_id], backref="sent_transactions")
+    receiver = relationship("User", foreign_keys=[receiver_id], backref="received_transactions")
     
     # Índices compuestos para queries frecuentes
     __table_args__ = (

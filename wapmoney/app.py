@@ -701,10 +701,8 @@ def create_app():
                 return redirect(url_for("recharge"))
 
             try:
-                ticket = RechargeTicket.query.filter(
-                    RechargeTicket.is_used == False,
-                    RechargeTicket.code == code,
-                ).first()
+                # Optimización: usar filter_by en lugar de filter para índices
+                ticket = RechargeTicket.query.filter_by(code=code, is_used=False).first()
                 if not ticket:
                     flash("Código inválido o ya utilizado.", "danger")
                     return redirect(url_for("recharge"))
@@ -714,15 +712,23 @@ def create_app():
                     flash("El ticket no tiene un monto válido.", "danger")
                     return redirect(url_for("recharge"))
 
+                # Actualizar billetera y ticket en una sola transacción
                 wallet.balance = float(wallet.balance or 0) + amount_val
                 ticket.is_used = True
+                ticket.used_by_user_id = user.id
+                ticket.used_at = datetime.utcnow()
 
+                # Crear transacción de registro
                 tx = Transaction(
                     sender_id=None,
                     receiver_id=user.id,
                     amount=amount_val,
                     type="ticket_recharge",
+                    currency="XAF",
+                    status="completed"
                 )
+                
+                # Una sola commit
                 db.session.add(tx)
                 db.session.commit()
 
@@ -730,10 +736,12 @@ def create_app():
                 return redirect(url_for("dashboard"))
             except (TypeError, ValueError) as e:
                 db.session.rollback()
+                app.logger.error(f"Error en recargas (ValueError): {e}")
                 flash("Código o monto inválido. Verifica el código e inténtalo de nuevo.", "danger")
                 return redirect(url_for("recharge"))
             except Exception as e:
                 db.session.rollback()
+                app.logger.error(f"Error en recargas: {e}")
                 flash("Error al procesar la recarga. Inténtalo de nuevo.", "danger")
                 return redirect(url_for("recharge"))
 
@@ -1079,9 +1087,10 @@ def create_app():
             # Obtener billetera del usuario
             wallet = Wallet.query.filter_by(user_id=user_id).first()
             
-            # Obtener transacciones donde el usuario es sender o receiver
-            sent_transactions = Transaction.query.filter_by(sender_id=user_id).order_by(Transaction.timestamp.desc()).all()
-            received_transactions = Transaction.query.filter_by(receiver_id=user_id).order_by(Transaction.timestamp.desc()).all()
+            # Optimizar queries: obtener todo de una vez con selectinload
+            from sqlalchemy.orm import selectinload
+            sent_transactions = Transaction.query.filter_by(sender_id=user_id).options(selectinload(Transaction.receiver)).order_by(Transaction.timestamp.desc()).all()
+            received_transactions = Transaction.query.filter_by(receiver_id=user_id).options(selectinload(Transaction.sender)).order_by(Transaction.timestamp.desc()).all()
             
             # Obtener entradas de recarga (usar used_by_user_id que es el campo correcto)
             recharge_tickets = RechargeTicket.query.filter_by(used_by_user_id=user_id).order_by(RechargeTicket.created_at.desc()).all()
@@ -1090,25 +1099,25 @@ def create_app():
             history = []
             
             for tx in sent_transactions:
-                receiver = User.query.get(tx.receiver_id)
+                receiver = tx.receiver
                 history.append({
                     'type': 'sent',
                     'amount': float(tx.amount),
-                    'currency': tx.currency,
+                    'currency': tx.currency or 'XAF',
                     'timestamp': tx.timestamp.isoformat(),
-                    'status': tx.status,
+                    'status': tx.status or 'completed',
                     'description': f"Enviado a {receiver.full_name if receiver and receiver.full_name else receiver.phone if receiver else 'Desconocido'}" if receiver else "Enviado",
                     'counterpart': receiver.full_name if receiver and receiver.full_name else (receiver.phone if receiver else 'Desconocido')
                 })
             
             for tx in received_transactions:
-                sender = User.query.get(tx.sender_id)
+                sender = tx.sender
                 history.append({
                     'type': 'received',
                     'amount': float(tx.amount),
-                    'currency': tx.currency,
+                    'currency': tx.currency or 'XAF',
                     'timestamp': tx.timestamp.isoformat(),
-                    'status': tx.status,
+                    'status': tx.status or 'completed',
                     'description': f"Recibido de {sender.full_name if sender and sender.full_name else sender.phone if sender else 'Desconocido'}" if sender else "Recibido",
                     'counterpart': sender.full_name if sender and sender.full_name else (sender.phone if sender else 'Desconocido')
                 })
@@ -1120,8 +1129,8 @@ def create_app():
                     'currency': 'XAF',
                     'timestamp': recharge.created_at.isoformat(),
                     'status': 'completed',
-                    'description': f"Recarga - Código: {recharge.ticket_code}",
-                    'ticket_code': recharge.ticket_code
+                    'description': f"Recarga - Código: {recharge.code}",
+                    'counterpart': 'Sistema'
                 })
             
             # Ordenar por timestamp descendente
@@ -1139,9 +1148,7 @@ def create_app():
                     'is_active': user.is_active
                 },
                 'wallet': {
-                    'balance': float(wallet.balance) if wallet else 0,
-                    'currency': wallet.currency if wallet else 'XAF',
-                    'qr_code': wallet.qr_code_path if wallet else None
+                    'balance': float(wallet.balance) if wallet else 0
                 },
                 'history': history,
                 'statistics': {
