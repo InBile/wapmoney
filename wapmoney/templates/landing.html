@@ -54,16 +54,16 @@
   <h2>Diseñada para personas, comercios y equipos de operaciones.</h2>
   <div class="wm-grid-3">
     <article class="wm-feature-card">
-      <h3>Cuenta de usuario</h3>
+      <h3>👥 Cuenta de usuario</h3>
       <p>
         Crea tu billetera digital con tu número de Guinea Ecuatorial, recibe un
         código WAP y un QR personales y usa tu saldo electrónico para pagar,
         enviar dinero a familiares o amigos y consultar en cualquier momento tu
-        historial de movimientos.
+        historial de movimientos. Todo en una sola app.
       </p>
     </article>
     <article class="wm-feature-card">
-      <h3>Cuenta de comercio</h3>
+      <h3>🏪 Cuenta de comercio</h3>
       <p>
         Registra tu negocio con email y empieza a cobrar por productos o
         servicios mostrando tu tarjeta digital WapMoney en el punto de venta.
@@ -72,7 +72,7 @@
       </p>
     </article>
     <article class="wm-feature-card">
-      <h3>Panel de administración</h3>
+      <h3>🔐 Panel de administración</h3>
       <p>
         El equipo administrador gestiona las recargas y retiros en efectivo,
         supervisa las cuentas de usuario y comercio, bloquea o habilita
@@ -80,6 +80,53 @@
         tener siempre visibilidad del ecosistema WapMoney.
       </p>
     </article>
+  </div>
+</section>
+
+<section class="wm-section">
+  <h2>¿Por qué elegir WapMoney?</h2>
+  <div class="wm-grid-2">
+    <article class="wm-feature-card">
+      <div class="wm-feature-icon">⚡</div>
+      <h3>Transferencias Instantáneas</h3>
+      <p>Envía y recibe dinero en segundos. Sin intermediarios, sin demoras. Directo de billetera a billetera.</p>
+    </article>
+    <article class="wm-feature-card">
+      <div class="wm-feature-icon">🎯</div>
+      <h3>Fácil de Usar</h3>
+      <p>Interfaz intuitiva diseñada para todos. No necesitas conocimientos técnicos, solo tu teléfono.</p>
+    </article>
+    <article class="wm-feature-card">
+      <div class="wm-feature-icon">🔒</div>
+      <h3>100% Seguro</h3>
+      <p>Tus datos están protegidos con encriptación. Contraseñas cifradas y transacciones verificadas.</p>
+    </article>
+    <article class="wm-feature-card">
+      <div class="wm-feature-icon">📊</div>
+      <h3>Control Total</h3>
+      <p>Visualiza tu historial completo, saldo en tiempo real y todas tus transacciones detalladas.</p>
+    </article>
+    <article class="wm-feature-card">
+      <div class="wm-feature-icon">💳</div>
+      <h3>Múltiples Formas de Pago</h3>
+      <p>Paga con código WAP, escanea QR, utiliza tu número o código de referencia. Tú eliges cómo pagar.</p>
+    </article>
+    <article class="wm-feature-card">
+      <div class="wm-feature-icon">🌍</div>
+      <h3>Acceso 24/7</h3>
+      <p>Disponible siempre. Sin horarios de atención, sin cierres. Tu dinero trabaja cuando tú lo necesitas.</p>
+    </article>
+  </div>
+</section>
+
+<section class="wm-section" style="background: rgba(0, 181, 102, 0.05); border-radius: 20px; padding: 60px 40px;">
+  <h2 style="text-align: center; margin-bottom: 30px;">Comienza hoy, es gratis</h2>
+  <p style="text-align: center; font-size: 18px; margin-bottom: 40px; max-width: 600px; margin-left: auto; margin-right: auto;">
+    No hay comisiones ocultas, no hay cuotas mensuales. Solo crea tu cuenta y empieza a mover tu dinero.
+  </p>
+  <div style="display: flex; gap: 16px; justify-content: center; flex-wrap: wrap;">
+    <a href="{{ url_for('register_user') }}" class="wm-btn wm-btn-primary wm-btn-lg">Crear cuenta usuario</a>
+    <a href="{{ url_for('register_business') }}" class="wm-btn wm-btn-ghost wm-btn-lg">Crear cuenta comercio</a>
   </div>
 </section>
 {% endblock %}
