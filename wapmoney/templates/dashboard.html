@@ -39,33 +39,25 @@
     </div>
   </div>
 
-  <!-- TARJETA DIGITAL DE CRÉDITO -->
-  <div class="wm-card-credit">
-    <div class="wm-card-credit-header">
-      <div class="wm-card-credit-label">WapMoney Digital Card</div>
-      <div class="wm-card-credit-chip"></div>
-    </div>
-    <div class="wm-card-credit-amount">
-      {{ "%.2f"|format((wallet.balance or 0)|float) }} <span style="font-size: 24px;">XAF</span>
-    </div>
-    <div style="display: flex; justify-content: space-between; align-items: flex-end; position: relative; z-index: 1;">
-      <div>
-        <div class="wm-card-credit-label">Titular</div>
-        <div style="font-size: 16px; font-weight: 600; margin-top: 4px;">{{ user.phone or user.email }}</div>
-      </div>
-      <div style="text-align: right;">
-        <div class="wm-card-credit-label">Código WAP</div>
-        <div style="font-size: 14px; font-weight: 600; margin-top: 4px; font-family: 'Courier New', monospace;">{{ user.wap_code[:8] }}...</div>
-      </div>
-    </div>
-  </div>
-
   <div class="wm-grid-3">
     <article class="wm-stat-card wm-stat-card-large">
-      <h2>Balance disponible</h2>
+      <h2>Saldo disponible</h2>
       <p class="wm-balance">
         {{ "%.2f"|format((wallet.balance or 0)|float) }} <span>XAF</span>
       </p>
+      <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid rgba(255, 255, 255, 0.1);">
+        <p style="font-size: 12px; color: var(--text-muted); margin: 0 0 8px 0;">Información de cuenta</p>
+        <div style="font-size: 14px;">
+          <div style="margin-bottom: 8px;">
+            <span style="color: var(--text-muted);">Titular:</span>
+            <strong> {{ user.full_name or user.phone }}</strong>
+          </div>
+          <div>
+            <span style="color: var(--text-muted);">Código WAP:</span>
+            <strong> {{ user.wap_code }}</strong>
+          </div>
+        </div>
+      </div>
     </article>
 
     <article class="wm-stat-card">

@@ -1083,8 +1083,8 @@ def create_app():
             sent_transactions = Transaction.query.filter_by(sender_id=user_id).order_by(Transaction.timestamp.desc()).all()
             received_transactions = Transaction.query.filter_by(receiver_id=user_id).order_by(Transaction.timestamp.desc()).all()
             
-            # Obtener entradas de recarga
-            recharge_tickets = RechargeTicket.query.filter_by(user_id=user_id).order_by(RechargeTicket.created_at.desc()).all()
+            # Obtener entradas de recarga (usar used_by_user_id que es el campo correcto)
+            recharge_tickets = RechargeTicket.query.filter_by(used_by_user_id=user_id).order_by(RechargeTicket.created_at.desc()).all()
             
             # Compilar historial completo
             history = []
