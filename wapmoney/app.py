@@ -64,6 +64,54 @@ def create_app():
     # Inicializar extensiones
     db.init_app(app)
     cache.init_app(app)
+    
+    # ==========================================
+    # MIGRACIÓN AUTOMÁTICA AL INICIAR
+    # ==========================================
+    def ensure_full_name_column():
+        """Asegura que la columna full_name existe en la tabla user."""
+        try:
+            from sqlalchemy import inspect, text
+            
+            inspector = inspect(db.engine)
+            
+            # Verificar si la tabla user existe
+            if 'user' not in inspector.get_table_names():
+                app.logger.info("Tabla 'user' no existe aún, se creará con db.create_all()")
+                return False
+            
+            # Obtener columnas de la tabla user
+            columns = [col['name'] for col in inspector.get_columns('user')]
+            
+            # Si full_name no existe, agregarlo
+            if 'full_name' not in columns:
+                app.logger.warning("⚠️  Columna 'full_name' no existe, agregándola...")
+                with db.engine.connect() as connection:
+                    # Agregar columna con DEFAULT NULL
+                    connection.execute(text('ALTER TABLE "user" ADD COLUMN full_name VARCHAR(120) DEFAULT NULL'))
+                    connection.commit()
+                app.logger.info("✅ Columna 'full_name' agregada exitosamente")
+                return True
+            else:
+                app.logger.info("✅ Tabla 'user' está actualizada con columna 'full_name'")
+                return True
+                
+        except Exception as e:
+            app.logger.error(f"Error durante migración: {e}")
+            return False
+    
+    # Ejecutar migración antes de hacer queries
+    with app.app_context():
+        try:
+            # Crear todas las tablas
+            db.create_all()
+            app.logger.info("✅ Tablas verificadas/creadas")
+            
+            # Asegurar que full_name existe
+            ensure_full_name_column()
+            
+        except Exception as e:
+            app.logger.error(f"Error en migración inicial: {e}")
 
     # Rate limiter personalizado (tu clase)
     rate_limiter = RateLimiter(max_requests=100, window=60)
@@ -1410,15 +1458,17 @@ def create_app():
     app.notify_transaction_received = notify_transaction_received
     app.notify_transaction_sent = notify_transaction_sent
 
-    # Función para inicializar datos por defecto (se ejecuta primero)
+    # Función para inicializar datos por defecto (se ejecuta con el primer request)
     @app.before_request
     def ensure_admin_exists():
-        """Asegura que existe un admin por defecto."""
+        """Asegura que existe un admin por defecto - se ejecuta DESPUÉS de la migración."""
         if not hasattr(app, '_admin_initialized'):
             try:
                 with app.app_context():
-                    admin = User.query.filter_by(role="admin").first()
+                    # Esperar a que la migración esté completa
+                    admin = User.query.filter(User.role == "admin").first()
                     if not admin:
+                        app.logger.info("🔑 Creando admin por defecto...")
                         default_admin = User(
                             phone="+1234567890",
                             email="admin@wapmoney.local",
@@ -1430,11 +1480,15 @@ def create_app():
                         )
                         db.session.add(default_admin)
                         db.session.commit()
-                        app.logger.info("✅ Admin por defecto creado")
+                        app.logger.info("✅ Admin por defecto creado (email: admin@wapmoney.local)")
+                    else:
+                        app.logger.info("✅ Admin ya existe")
+                    
                     app._admin_initialized = True
             except Exception as e:
-                app.logger.error(f"⚠️  Error al inicializar admin: {e}")
-                app._admin_initialized = True  # No reintentar
+                app.logger.error(f"⚠️  Error en ensure_admin_exists: {e}")
+                # Marcar como inicializado aunque haya error, para evitar loops
+                app._admin_initialized = True
 
     return app
 
