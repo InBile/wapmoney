@@ -63,39 +63,7 @@ def create_app():
 
     # Inicializar extensiones
     db.init_app(app)
-    
-    # ... después de db.init_app(app) y antes de las rutas ...
-
-    # BLOQUE DE INICIALIZACIÓN DE BASE DE DATOS Y ADMIN
-    with app.app_context():
-        db.create_all()
-        
-        # Buscamos si existe cualquier usuario con rol 'admin'
-        admin_exists = User.query.filter_by(role="admin").first()
-        
-        if not admin_exists:
-            from werkzeug.security import generate_password_hash
-            from utils.code_generator import generate_wap_code
-            
-            # Si no existe, lo creamos de forma segura
-            default_admin = User(
-                phone="+1234567890",
-                email="admin@wapmoney.local",
-                password_hash=generate_password_hash("admin123"),
-                role="admin",
-                is_active=True,
-                wap_code=generate_wap_code(),
-            )
-            db.session.add(default_admin)
-            try:
-                db.session.commit()
-                print("Admin inicial creado exitosamente.")
-            except Exception as e:
-                db.session.rollback()
-                print(f"Error al crear admin inicial: {e}")
-        else:
-            print("El administrador ya existe, saltando creación.")
-        cache.init_app(app)
+    cache.init_app(app)
 
     # Rate limiter personalizado (tu clase)
     rate_limiter = RateLimiter(max_requests=100, window=60)
@@ -1441,6 +1409,32 @@ def create_app():
     # Hacer disponibles las funciones de notificación globalmente
     app.notify_transaction_received = notify_transaction_received
     app.notify_transaction_sent = notify_transaction_sent
+
+    # Función para inicializar datos por defecto (se ejecuta primero)
+    @app.before_request
+    def ensure_admin_exists():
+        """Asegura que existe un admin por defecto."""
+        if not hasattr(app, '_admin_initialized'):
+            try:
+                with app.app_context():
+                    admin = User.query.filter_by(role="admin").first()
+                    if not admin:
+                        default_admin = User(
+                            phone="+1234567890",
+                            email="admin@wapmoney.local",
+                            password_hash=generate_password_hash("admin123"),
+                            role="admin",
+                            is_active=True,
+                            full_name="Admin System",
+                            wap_code=generate_wap_code(),
+                        )
+                        db.session.add(default_admin)
+                        db.session.commit()
+                        app.logger.info("✅ Admin por defecto creado")
+                    app._admin_initialized = True
+            except Exception as e:
+                app.logger.error(f"⚠️  Error al inicializar admin: {e}")
+                app._admin_initialized = True  # No reintentar
 
     return app
 

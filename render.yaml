@@ -3,7 +3,7 @@ services:
     name: wapmoney
     runtime: python
     pythonVersion: 3.11
-    buildCommand: pip install -r wapmoney/requirements.txt
+    buildCommand: pip install -r wapmoney/requirements.txt && python init_db.py
     startCommand: gunicorn --worker-class eventlet -w 1 --bind 0.0.0.0:$PORT wsgi:app
     envVars:
       - key: DATABASE_URL
