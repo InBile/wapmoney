@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}Factura generada · WapMoney{% endblock %}
+
+{% block content %}
+<section class="wm-section wm-section-narrow">
+  <h1>Factura lista para cobrar</h1>
+  <p class="wm-muted">
+    Muestra esta pantalla al cliente para que pueda escanear el código QR o
+    copiar el código de factura y pagarlo desde su cuenta de usuario.
+  </p>
+
+  <div class="wm-card" style="text-align: center">
+    <p class="wm-muted">Importe</p>
+    <p class="wm-balance">
+      {{ "%.2f"|format(invoice.amount|float) }} <span>XAF</span>
+    </p>
+    <p class="wm-muted">
+      {{ invoice.description or ('Factura ' ~ invoice.code) }}
+    </p>
+    <p class="wm-muted">
+      Código de factura:
+      <strong>{{ invoice.code }}</strong>
+    </p>
+    {% if qr_url %}
+    <div style="margin: 20px 0">
+      <p class="wm-muted">Escanea este código QR para pagar:</p>
+      <img
+        src="{{ qr_url }}"
+        alt="QR Code para factura {{ invoice.code }}"
+        style="max-width: 300px; width: 100%; border: 2px solid rgba(57, 255, 20, 0.3); border-radius: 12px; padding: 10px; background: white;"
+      />
+    </div>
+    {% endif %}
+    {% if invoice.expires_at %}
+    <p class="wm-muted">
+      Esta factura expira aproximadamente a las
+      {{ invoice.expires_at.strftime("%H:%M") }}.
+    </p>
+    {% endif %}
+    <p class="wm-muted" style="font-size: 12px; margin-top: 10px">
+      El cliente puede escanear el QR con su cámara o introducir el código
+      manualmente en su cuenta WapMoney.
+    </p>
+  </div>
+</section>
+{% endblock %}
+

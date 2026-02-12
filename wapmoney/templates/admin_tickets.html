@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}Tickets de recarga · WapMoney{% endblock %}
+
+{% block content %}
+<section class="wm-section wm-section-narrow">
+  <h1>Tickets de recarga</h1>
+  <p class="wm-muted">
+    Genera tickets de recarga que luego pueden ser canjeados por los usuarios.
+  </p>
+
+  <form method="post" class="wm-form wm-card">
+    <div class="wm-form-group">
+      <label for="amount">Monto del ticket (XAF)</label>
+      <input
+        type="number"
+        id="amount"
+        name="amount"
+        step="0.01"
+        min="1"
+        required
+      />
+    </div>
+    <button type="submit" class="wm-btn wm-btn-primary wm-btn-full">
+      Crear ticket
+    </button>
+  </form>
+
+  <h2>Últimos tickets</h2>
+  {% if tickets %}
+  <div class="wm-card">
+    <div class="wm-table-wrap">
+    <table class="wm-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Código</th>
+          <th>Monto</th>
+          <th>Usado</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in tickets %}
+        <tr>
+          <td>{{ t.id }}</td>
+          <td>
+            <code style="font-size: 13px; letter-spacing: 0.05em;">{{ t.code }}</code>
+            <button type="button" class="wm-btn wm-btn-ghost" style="margin-left: 8px; padding: 4px 8px; font-size: 12px;" data-copy-code="{{ t.code }}" title="Copiar código">Copiar</button>
+          </td>
+          <td>{{ "%.2f"|format(t.amount|float) }} XAF</td>
+          <td>{{ "Sí" if t.is_used else "No" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </div>
+  {% else %}
+  <p class="wm-muted">Todavía no hay tickets creados.</p>
+  {% endif %}
+
+  <p class="wm-muted" style="margin-top: 16px; font-size: 13px;">
+    El usuario debe introducir el código exacto (ej. RCG-XXXXXXXXXX). Se aceptan mayúsculas o minúsculas y se ignoran espacios al pegar.
+  </p>
+</section>
+<script>
+  document.querySelectorAll("[data-copy-code]").forEach(function(btn) {
+    btn.addEventListener("click", function() {
+      var code = this.getAttribute("data-copy-code");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(function() { alert("Código copiado: " + code); }).catch(function() { prompt("Copia el código:", code); });
+      } else {
+        var i = document.createElement("input");
+        i.value = code;
+        document.body.appendChild(i);
+        i.select();
+        document.execCommand("copy");
+        document.body.removeChild(i);
+        alert("Código copiado: " + code);
+      }
+    });
+  });
+</script>
+{% endblock %}
+

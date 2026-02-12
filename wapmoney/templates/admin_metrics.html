@@ -1,0 +1,315 @@
+{% extends "base.html" %}
+
+{% block title %}Métricas en Tiempo Real - Admin{% endblock %}
+
+{% block content %}
+<div class="metrics-container">
+    <h1 class="metrics-title">📊 Dashboard de Métricas en Tiempo Real</h1>
+    
+    <!-- KPI Cards -->
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-label">Usuarios Activos</div>
+            <div class="kpi-value" id="active-users">0</div>
+            <div class="kpi-subtext">últimos 5 minutos</div>
+        </div>
+        
+        <div class="kpi-card">
+            <div class="kpi-label">Transacciones/Segundo</div>
+            <div class="kpi-value" id="tx-per-second">0</div>
+            <div class="kpi-subtext">en tiempo real</div>
+        </div>
+        
+        <div class="kpi-card">
+            <div class="kpi-label">Transacciones/Minuto</div>
+            <div class="kpi-value" id="tx-per-minute">0</div>
+            <div class="kpi-subtext">último minuto</div>
+        </div>
+        
+        <div class="kpi-card">
+            <div class="kpi-label">Volumen Total</div>
+            <div class="kpi-value" id="total-volume">$0</div>
+            <div class="kpi-subtext">histórico</div>
+        </div>
+    </div>
+    
+    <!-- Platform Stats -->
+    <div class="stats-grid">
+        <div class="stat-box">
+            <div class="stat-icon">👥</div>
+            <div class="stat-content">
+                <div class="stat-value" id="total-users">0</div>
+                <div class="stat-label">Usuarios Totales</div>
+            </div>
+        </div>
+        
+        <div class="stat-box">
+            <div class="stat-icon">💳</div>
+            <div class="stat-content">
+                <div class="stat-value" id="total-wallets">0</div>
+                <div class="stat-label">Billeteras Activas</div>
+            </div>
+        </div>
+        
+        <div class="stat-box">
+            <div class="stat-icon">💰</div>
+            <div class="stat-content">
+                <div class="stat-value" id="total-tx">0</div>
+                <div class="stat-label">Transacciones Totales</div>
+            </div>
+        </div>
+        
+        <div class="stat-box">
+            <div class="stat-icon">📈</div>
+            <div class="stat-content">
+                <div class="stat-value" id="avg-value">$0</div>
+                <div class="stat-label">Valor Promedio</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Charts Section -->
+    <div class="charts-grid">
+        <div class="chart-container">
+            <h3 class="chart-title">Volumen por Hora (24h)</h3>
+            <canvas id="hourlyChart"></canvas>
+        </div>
+        
+        <div class="chart-container">
+            <h3 class="chart-title">Distribución de Tipos</h3>
+            <canvas id="typesChart"></canvas>
+        </div>
+    </div>
+    
+    <!-- Top Users -->
+    <div class="top-users-section">
+        <h3 class="section-title">Top 10 Usuarios Más Activos</h3>
+        <div class="table-responsive">
+            <table class="metrics-table">
+                <thead>
+                    <tr>
+                        <th>Usuario</th>
+                        <th>Transacciones</th>
+                        <th>Volumen Total</th>
+                    </tr>
+                </thead>
+                <tbody id="top-users-tbody">
+                    <tr>
+                        <td colspan="3" class="text-center">Cargando...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Controls -->
+    <div class="controls-section">
+        <button class="btn btn-primary" id="refresh-btn">🔄 Actualizar Ahora</button>
+        <button class="btn btn-secondary" id="export-btn">📥 Exportar CSV</button>
+        <label class="toggle-label">
+            <input type="checkbox" id="auto-refresh" checked>
+            Auto-actualizar (cada 2s)
+        </label>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+<script>
+// Variables globales para gráficos
+let hourlyChart = null;
+let typesChart = null;
+let autoRefreshInterval = null;
+
+// Configuración de colores
+const colors = {
+    primary: '#4f46e5',
+    success: '#10b981',
+    danger: '#ef4444',
+    warning: '#f59e0b',
+    info: '#6366f1'
+};
+
+// Función para actualizar métricas
+async function updateMetrics() {
+    try {
+        const response = await fetch('/api/metrics');
+        const data = await response.json();
+        
+        // Actualizar KPI Cards
+        document.getElementById('active-users').textContent = data.active_users;
+        document.getElementById('tx-per-second').textContent = data.tx_per_second;
+        document.getElementById('tx-per-minute').textContent = data.tx_per_minute;
+        document.getElementById('total-volume').textContent = 
+            '$' + data.total_volume.toLocaleString('en-US', {maximumFractionDigits: 2});
+        
+        // Actualizar Platform Stats
+        document.getElementById('total-users').textContent = 
+            data.platform_stats.total_users.toLocaleString();
+        document.getElementById('total-wallets').textContent = 
+            data.platform_stats.total_wallets.toLocaleString();
+        document.getElementById('total-tx').textContent = 
+            data.platform_stats.total_transactions.toLocaleString();
+        document.getElementById('avg-value').textContent = 
+            '$' + data.avg_transaction_value.toLocaleString('en-US', {maximumFractionDigits: 2});
+        
+        // Actualizar Top Users
+        updateTopUsers(data.top_users);
+        
+        // Actualizar gráficos
+        updateCharts(data.hourly_volume, data.transaction_types);
+        
+    } catch (error) {
+        console.error('Error fetching metrics:', error);
+    }
+}
+
+// Función para actualizar tabla de top usuarios
+function updateTopUsers(users) {
+    const tbody = document.getElementById('top-users-tbody');
+    
+    if (users.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3" class="text-center">No hay datos</td></tr>';
+        return;
+    }
+    
+    tbody.innerHTML = users.map((user, index) => `
+        <tr class="user-row">
+            <td>
+                <span class="rank-badge">#${index + 1}</span>
+                ${user.email}
+            </td>
+            <td class="tx-count">${user.transaction_count}</td>
+            <td class="volume">$${user.total_volume.toLocaleString('en-US', {maximumFractionDigits: 2})}</td>
+        </tr>
+    `).join('');
+}
+
+// Función para actualizar gráficos
+function updateCharts(hourlyData, typesData) {
+    // Gráfico de volumen por hora
+    const hourlyCtx = document.getElementById('hourlyChart').getContext('2d');
+    const hourLabels = hourlyData.map(d => d.hour.slice(11, 16)); // Extrae HH:MM
+    const hourlyCounts = hourlyData.map(d => d.count);
+    const hourlyVolumes = hourlyData.map(d => d.volume);
+    
+    if (hourlyChart) {
+        hourlyChart.destroy();
+    }
+    
+    hourlyChart = new Chart(hourlyCtx, {
+        type: 'bar',
+        data: {
+            labels: hourLabels,
+            datasets: [
+                {
+                    label: 'Transacciones',
+                    data: hourlyCounts,
+                    backgroundColor: colors.primary,
+                    borderColor: colors.primary,
+                    borderWidth: 1,
+                    yAxisID: 'y'
+                },
+                {
+                    label: 'Volumen ($)',
+                    data: hourlyVolumes,
+                    borderColor: colors.success,
+                    backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                    borderWidth: 2,
+                    fill: false,
+                    yAxisID: 'y1',
+                    type: 'line'
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            interaction: {
+                mode: 'index',
+                intersect: false,
+            },
+            scales: {
+                y: {
+                    type: 'linear',
+                    display: true,
+                    position: 'left',
+                    title: { display: true, text: 'Conteo' }
+                },
+                y1: {
+                    type: 'linear',
+                    display: true,
+                    position: 'right',
+                    title: { display: true, text: 'Volumen ($)' },
+                    grid: { drawOnChartArea: false }
+                }
+            }
+        }
+    });
+    
+    // Gráfico de distribución de tipos
+    const typesCtx = document.getElementById('typesChart').getContext('2d');
+    const typeLabels = typesData.map(t => t.type);
+    const typeCounts = typesData.map(t => t.count);
+    const typeColors = [colors.primary, colors.success, colors.danger, colors.warning, colors.info];
+    
+    if (typesChart) {
+        typesChart.destroy();
+    }
+    
+    typesChart = new Chart(typesCtx, {
+        type: 'doughnut',
+        data: {
+            labels: typeLabels,
+            datasets: [{
+                data: typeCounts,
+                backgroundColor: typeColors.slice(0, typeLabels.length),
+                borderColor: '#fff',
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { position: 'bottom' }
+            }
+        }
+    });
+}
+
+// Event listeners
+document.getElementById('refresh-btn').addEventListener('click', updateMetrics);
+
+document.getElementById('auto-refresh').addEventListener('change', (e) => {
+    if (e.target.checked) {
+        autoRefreshInterval = setInterval(updateMetrics, 2000);
+        updateMetrics(); // Actualizar inmediatamente
+    } else {
+        if (autoRefreshInterval) clearInterval(autoRefreshInterval);
+    }
+});
+
+document.getElementById('export-btn').addEventListener('click', async () => {
+    try {
+        const response = await fetch('/api/metrics/export');
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `metrics-${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+    } catch (error) {
+        console.error('Error exporting metrics:', error);
+    }
+});
+
+// Inicializar
+window.addEventListener('DOMContentLoaded', () => {
+    updateMetrics();
+    autoRefreshInterval = setInterval(updateMetrics, 2000);
+});
+
+// Limpiar al salir
+window.addEventListener('beforeunload', () => {
+    if (autoRefreshInterval) clearInterval(autoRefreshInterval);
+});
+</script>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}WapMoney · Plataforma de pagos{% endblock %}
+
+{% block content %}
+<section class="wm-hero">
+  <div class="wm-hero-text">
+    <h1>La forma moderna de mover tu dinero en Guinea Ecuatorial.</h1>
+    <p>
+      WapMoney es una e‑wallet versátil pensada para el día a día: envía y
+      recibe saldo en segundos, cobra con códigos QR o número de teléfono y
+      mantén bajo control todos tus movimientos desde una sola plataforma.
+      WapMoney, la nueva forma de comercio en tus bolsillos.
+    </p>
+    <div class="wm-hero-actions">
+      <a
+        href="{{ url_for('register_user') }}"
+        class="wm-btn wm-btn-primary wm-btn-lg"
+        >Soy usuario</a
+      >
+      <a
+        href="{{ url_for('register_business') }}"
+        class="wm-btn wm-btn-ghost wm-btn-lg"
+        >Soy comercio</a
+      >
+    </div>
+    <ul class="wm-hero-badges">
+      <li>⚡ Transferencias usuario‑usuario y usuario‑comercio</li>
+      <li>🔒 Seguridad con contraseña cifrada</li>
+      <li>💳 Recargas gestionadas por administración</li>
+    </ul>
+  </div>
+  <div class="wm-hero-card">
+    <div class="wm-card-balance">
+      <span>Ejemplo de saldo</span>
+      <strong>125 000 XAF</strong>
+    </div>
+    <div class="wm-card-row">
+      <span class="wm-label">Cuenta WapMoney</span>
+      <span class="wm-value">+240 600 000 000</span>
+    </div>
+    <div class="wm-card-row">
+      <span class="wm-label">Código WAP</span>
+      <span class="wm-value">WAP-123-4567-89101-GQ</span>
+    </div>
+    <p class="wm-card-note">
+      Cada cuenta obtiene una tarjeta digital con código WAP y QR personal para
+      pagos rápidos.
+    </p>
+  </div>
+</section>
+
+<section class="wm-section">
+  <h2>Diseñada para personas, comercios y equipos de operaciones.</h2>
+  <div class="wm-grid-3">
+    <article class="wm-feature-card">
+      <h3>Cuenta de usuario</h3>
+      <p>
+        Crea tu billetera digital con tu número de Guinea Ecuatorial, recibe un
+        código WAP y un QR personales y usa tu saldo electrónico para pagar,
+        enviar dinero a familiares o amigos y consultar en cualquier momento tu
+        historial de movimientos.
+      </p>
+    </article>
+    <article class="wm-feature-card">
+      <h3>Cuenta de comercio</h3>
+      <p>
+        Registra tu negocio con email y empieza a cobrar por productos o
+        servicios mostrando tu tarjeta digital WapMoney en el punto de venta.
+        Tus clientes pueden pagar escaneando tu QR o usando tu código WAP, y tú
+        visualizas el balance disponible para retirarlo en la agencia.
+      </p>
+    </article>
+    <article class="wm-feature-card">
+      <h3>Panel de administración</h3>
+      <p>
+        El equipo administrador gestiona las recargas y retiros en efectivo,
+        supervisa las cuentas de usuario y comercio, bloquea o habilita
+        accesos cuando es necesario y consulta métricas de uso y volumen para
+        tener siempre visibilidad del ecosistema WapMoney.
+      </p>
+    </article>
+  </div>
+</section>
+{% endblock %}
+

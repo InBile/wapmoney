@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block title %}Crear cuenta de comercio · WapMoney{% endblock %}
+
+{% block content %}
+<section class="wm-auth">
+  <div class="wm-auth-card">
+    <h1>Crear cuenta de comercio</h1>
+    <p class="wm-auth-subtitle">
+      Digitaliza tu punto de venta: registra tu negocio y comienza a cobrar con
+      códigos QR y código WapMoney, manteniendo un registro claro de todos los
+      cobros para retiros posteriores en agencia.
+    </p>
+    <form method="post" class="wm-form">
+      <div class="wm-form-group">
+        <label for="full_name">Nombre del comercio/propietario *</label>
+        <input
+          type="text"
+          id="full_name"
+          name="full_name"
+          placeholder="Ej: Juan's Store o Mi Negocio SL"
+          required
+        />
+      </div>
+      <div class="wm-form-group">
+        <label for="email">Email del comercio *</label>
+        <input
+          type="email"
+          id="email"
+          name="email"
+          placeholder="tienda@ejemplo.com"
+          required
+        />
+      </div>
+      <div class="wm-form-group">
+        <label for="phone">Teléfono de contacto (opcional)</label>
+        <input
+          type="text"
+          id="phone"
+          name="phone"
+          placeholder="+240 222 XXX XXX"
+        />
+      </div>
+      <div class="wm-form-group">
+        <label for="password">Contraseña *</label>
+        <input
+          type="password"
+          id="password"
+          name="password"
+          placeholder="Mínimo 6 caracteres"
+          minlength="6"
+          required
+        />
+      </div>
+      <div class="wm-form-group">
+        <label for="business_mode">Tipo de cuenta</label>
+        <select id="business_mode" name="business_mode">
+          <option value="services">Ofrezco servicios</option>
+          <option value="products">Vendo productos</option>
+        </select>
+      </div>
+      <button type="submit" class="wm-btn wm-btn-primary wm-btn-full">
+        Crear comercio
+      </button>
+    </form>
+    <p class="wm-auth-switch">
+      ¿Ya tienes comercio?
+      <a href="{{ url_for('login_business') }}">Iniciar sesión de comercio</a>
+    </p>
+  </div>
+</section>
+{% endblock %}
+

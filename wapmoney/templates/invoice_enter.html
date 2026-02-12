@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block title %}Pagar factura · WapMoney{% endblock %}
+
+{% block content %}
+<section class="wm-section wm-section-narrow">
+  <h1>Pagar una factura de comercio</h1>
+  <p class="wm-muted">
+    Introduce el código de factura que te muestre el comercio o escanea el QR
+    con tu cámara. A continuación confirmarás el pago con la contraseña de tu
+    cuenta.
+  </p>
+
+  <div class="wm-card wm-scan-card">
+    <p id="cameraUnavailableMsg" class="wm-muted wm-camera-tip" style="display: none;">
+      Para usar la cámara en el móvil necesitas <strong>HTTPS</strong>: ejecuta <code>python run_https.py</code> y entra por <strong>https://tu-ip:5000</strong>, o usa la opción de abajo "Subir foto del QR" (sirve en cualquier conexión).
+    </p>
+    <button type="button" id="scanQRBtn" class="wm-btn wm-btn-primary wm-btn-full">
+      📷 Escanear con cámara
+    </button>
+    <p class="wm-muted wm-scan-or">o</p>
+    <label class="wm-btn wm-btn-ghost wm-btn-full wm-upload-qr-label">
+      📤 Subir foto del QR
+      <input type="file" id="uploadQR" accept="image/*" capture="environment" class="wm-upload-qr-input" />
+    </label>
+    <p class="wm-muted wm-scan-hint">Haz una foto al código QR o elige una imagen; funciona sin HTTPS.</p>
+    <div id="qr-scanner-container" class="wm-qr-scanner-box" style="display: none;">
+      <video id="qr-video" class="wm-qr-video"></video>
+      <p class="wm-muted">Apunta la cámara al código QR de la factura</p>
+      <button type="button" id="stopScanBtn" class="wm-btn wm-btn-ghost">Cancelar escaneo</button>
+    </div>
+  </div>
+
+  <form method="post" class="wm-form wm-card">
+    <div class="wm-form-group">
+      <label for="code">O introduce el código manualmente</label>
+      <input
+        type="text"
+        id="code"
+        name="code"
+        placeholder="INV-XXXXXXXXXX"
+      />
+    </div>
+    <button type="submit" class="wm-btn wm-btn-primary wm-btn-full">
+      Continuar
+    </button>
+  </form>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<script>
+  const scanBtn = document.getElementById("scanQRBtn");
+  const stopBtn = document.getElementById("stopScanBtn");
+  const container = document.getElementById("qr-scanner-container");
+  const video = document.getElementById("qr-video");
+  const codeInput = document.getElementById("code");
+  const cameraUnavailableMsg = document.getElementById("cameraUnavailableMsg");
+  let stream = null;
+  let scanning = false;
+
+  if (cameraUnavailableMsg && location.protocol !== "https:" && location.hostname !== "localhost" && location.hostname !== "127.0.0.1")
+    cameraUnavailableMsg.style.display = "block";
+
+  function setInvoiceCodeFromQRData(url) {
+    var u = (url || "").trim();
+    var match = u.match(/\/invoice\/([A-Za-z0-9-]+)/i);
+    if (match) { codeInput.value = match[1]; return true; }
+    if (u.toUpperCase().indexOf("INV-") === 0) { codeInput.value = u; return true; }
+    return false;
+  }
+
+  document.getElementById("uploadQR").addEventListener("change", function() {
+    var f = this.files && this.files[0];
+    if (!f) return;
+    var url = URL.createObjectURL(f);
+    var img = new Image();
+    img.onload = function() {
+      URL.revokeObjectURL(url);
+      var canvas = document.createElement("canvas");
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      var ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0);
+      var w = canvas.width, h = canvas.height;
+      var id = ctx.getImageData(0, 0, w, h);
+      var code = typeof jsQR !== "undefined" && jsQR(id.data, w, h);
+      if (code && setInvoiceCodeFromQRData(code.data)) {
+        alert("Código QR detectado. Haz clic en Continuar.");
+      } else {
+        alert("No se detectó un código QR de factura en la imagen. Prueba con otra foto o introduce el código manualmente.");
+      }
+      document.getElementById("uploadQR").value = "";
+    };
+    img.onerror = function() { URL.revokeObjectURL(url); alert("Error al cargar la imagen."); document.getElementById("uploadQR").value = ""; };
+    img.src = url;
+  });
+
+  scanBtn.addEventListener("click", async () => {
+    if (typeof navigator.mediaDevices === "undefined" || typeof navigator.mediaDevices.getUserMedia !== "function") {
+      alert("Tu navegador no soporta cámara aquí. Usa «Subir foto del QR» o introduce el código manualmente.");
+      return;
+    }
+    var errMsg = "";
+    try {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1280 } } });
+      } catch (e1) {
+        try { stream = await navigator.mediaDevices.getUserMedia({ video: true }); } catch (e2) { throw e1; }
+      }
+    } catch (e) {
+      var n = e && e.name;
+      if (n === "NotAllowedError" || n === "PermissionDeniedError") errMsg = "Permiso de cámara denegado. Usa «Subir foto del QR» o introduce el código manualmente.";
+      else if (n === "NotFoundError") errMsg = "No se encontró cámara. Usa «Subir foto del QR».";
+      else if (n === "NotReadableError") errMsg = "La cámara está en uso. Usa «Subir foto del QR».";
+      else if (n === "SecurityError" || (e && e.message && (e.message + "").toLowerCase().indexOf("secure") !== -1)) errMsg = "La cámara solo funciona con HTTPS o localhost. Ejecuta python run_https.py y entra por https://tu-ip:5000 o usa «Subir foto del QR».";
+      else errMsg = "No se pudo usar la cámara. Usa «Subir foto del QR» o el código manual.";
+      alert(errMsg);
+      return;
+    }
+    try {
+      video.srcObject = stream;
+      video.setAttribute("playsinline", true);
+      await video.play();
+      container.style.display = "block";
+      scanBtn.style.display = "none";
+      scanning = true;
+      scanQR();
+    } catch (err) {
+      if (stream) stream.getTracks().forEach(function(t) { t.stop(); });
+      stream = null;
+      alert("Error al iniciar el vídeo. Usa «Subir foto del QR» o el código manual.");
+    }
+  });
+
+  stopBtn.addEventListener("click", () => {
+    stopScanning();
+  });
+
+  function stopScanning() {
+    scanning = false;
+    if (stream) {
+      stream.getTracks().forEach((track) => track.stop());
+      stream = null;
+    }
+    container.style.display = "none";
+    scanBtn.style.display = "block";
+    video.srcObject = null;
+  }
+
+  function scanQR() {
+    if (!scanning) return;
+
+    if (video.readyState === video.HAVE_ENOUGH_DATA) {
+      const canvas = document.createElement("canvas");
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const code = jsQR(imageData.data, imageData.width, imageData.height);
+
+      if (code && setInvoiceCodeFromQRData(code.data)) {
+        stopScanning();
+        alert("Código QR escaneado correctamente. Haz clic en Continuar.");
+      }
+    }
+
+    if (scanning) {
+      requestAnimationFrame(scanQR);
+    }
+  }
+</script>
+{% endblock %}
+

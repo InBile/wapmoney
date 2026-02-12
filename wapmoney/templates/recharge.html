@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}Recargar saldo · WapMoney{% endblock %}
+
+{% block content %}
+<section class="wm-section wm-section-narrow">
+  <h1>Recargar saldo</h1>
+  <p class="wm-muted">
+    Introduce el código de recarga proporcionado por la administración para
+    aumentar tu saldo.
+  </p>
+
+  <form method="post" class="wm-form wm-card">
+    <div class="wm-form-group">
+      <label for="code">Código de recarga</label>
+      <input
+        type="text"
+        id="code"
+        name="code"
+        placeholder="RCG-XXXXXXXXXX"
+        required
+      />
+    </div>
+    <button type="submit" class="wm-btn wm-btn-primary wm-btn-full">
+      Canjear código
+    </button>
+  </form>
+</section>
+{% endblock %}
+

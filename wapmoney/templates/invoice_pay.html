@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Confirmar pago · WapMoney{% endblock %}
+
+{% block content %}
+<section class="wm-section wm-section-narrow">
+  <h1>Confirmar pago de factura</h1>
+  <p class="wm-muted">
+    Vas a pagar una factura emitida por el comercio
+    <strong>{{ business.email or business.phone }}</strong>.
+  </p>
+
+  <div class="wm-card" style="margin-bottom: 16px">
+    <p class="wm-muted">Código de factura</p>
+    <p><strong>{{ invoice.code }}</strong></p>
+    <p class="wm-muted">Concepto</p>
+    <p>{{ invoice.description or 'Sin descripción' }}</p>
+    <p class="wm-muted">Importe</p>
+    <p class="wm-balance">
+      {{ "%.2f"|format(invoice.amount|float) }} <span>XAF</span>
+    </p>
+  </div>
+
+  <form method="post" class="wm-form wm-card">
+    <div class="wm-form-group">
+      <label for="password">Introduce tu contraseña para confirmar</label>
+      <input
+        type="password"
+        id="password"
+        name="password"
+        placeholder="Contraseña de tu cuenta WapMoney"
+        required
+      />
+    </div>
+    <button type="submit" class="wm-btn wm-btn-primary wm-btn-full">
+      Pagar ahora
+    </button>
+  </form>
+</section>
+{% endblock %}
+

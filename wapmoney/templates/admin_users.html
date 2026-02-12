@@ -1,0 +1,299 @@
+{% extends "base.html" %}
+
+{% block title %}Gestión de cuentas · WapMoney{% endblock %}
+
+{% block content %}
+<section class="wm-section">
+  <h1>Gestión de usuarios y comercios</h1>
+  <p class="wm-muted">
+    Administra y monitorea todas las cuentas de usuarios y comercios. Consulta el historial completo y movimientos.
+  </p>
+
+  <!-- Buscador y filtros -->
+  <div class="wm-card wm-admin-search">
+    <div class="wm-search-container">
+      <input 
+        type="text" 
+        id="searchInput" 
+        class="wm-input wm-search-input" 
+        placeholder="Buscar por nombre, teléfono, email o código WAP..."
+      />
+      <select id="roleFilter" class="wm-select">
+        <option value="">Todos los roles</option>
+        <option value="user">Usuarios</option>
+        <option value="business">Comercios</option>
+        <option value="admin">Administradores</option>
+      </select>
+      <select id="statusFilter" class="wm-select">
+        <option value="">Todos los estados</option>
+        <option value="active">Activos</option>
+        <option value="inactive">Bloqueados</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Tabla de usuarios -->
+  <div class="wm-card">
+    <div class="wm-table-wrap">
+      <table class="wm-table" id="usersTable">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Nombre</th>
+            <th>Rol</th>
+            <th>Teléfono</th>
+            <th>Email</th>
+            <th>Código WAP</th>
+            <th>Estado</th>
+            <th>Creado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="usersTableBody">
+          {% for u in users %}
+          <tr class="user-row" data-user-id="{{ u.id }}" data-name="{{ u.full_name or '' }}" data-phone="{{ u.phone or '' }}" data-email="{{ u.email or '' }}" data-wap="{{ u.wap_code or '' }}" data-role="{{ u.role }}" data-active="{{ u.is_active }}">
+            <td>{{ u.id }}</td>
+            <td class="wm-user-name">{{ u.full_name or '(Sin nombre)' }}</td>
+            <td>
+              <span class="wm-badge wm-badge-{{ u.role }}">
+                {% if u.role == 'user' %}Usuario
+                {% elif u.role == 'business' %}Comercio
+                {% elif u.role == 'admin' %}Admin
+                {% else %}{{ u.role }}{% endif %}
+              </span>
+            </td>
+            <td>{{ u.phone or '-' }}</td>
+            <td>{{ u.email or '-' }}</td>
+            <td class="wm-monospace">{{ u.wap_code or '-' }}</td>
+            <td>
+              <span class="wm-status {% if u.is_active %}wm-status-active{% else %}wm-status-inactive{% endif %}">
+                {{ 'Activo' if u.is_active else 'Bloqueado' }}
+              </span>
+            </td>
+            <td class="wm-date">{{ u.created_at.strftime('%d/%m/%Y') if u.created_at else '-' }}</td>
+            <td class="wm-actions">
+              <button class="wm-btn wm-btn-sm wm-btn-info view-history" data-user-id="{{ u.id }}" title="Ver historial">
+                📊 Historial
+              </button>
+              <form method="post" style="display: inline;">
+                <input type="hidden" name="user_id" value="{{ u.id }}" />
+                {% if u.is_active %}
+                <input type="hidden" name="action" value="disable" />
+                <button class="wm-btn wm-btn-sm wm-btn-danger" type="submit" title="Bloquear cuenta">
+                  🔒 Bloquear
+                </button>
+                {% else %}
+                <input type="hidden" name="action" value="enable" />
+                <button class="wm-btn wm-btn-sm wm-btn-success" type="submit" title="Habilitar cuenta">
+                  ✓ Habilitar
+                </button>
+                {% endif %}
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    
+    <!-- Mensaje si no hay usuarios -->
+    <div id="noResults" class="wm-empty" style="display: none;">
+      <p>No se encontraron usuarios con los criterios de búsqueda.</p>
+    </div>
+  </div>
+
+  <!-- Paginación -->
+  {% if pagination.pages > 1 %}
+  <div class="wm-pagination">
+    {% if pagination.has_prev %}
+    <a href="?page=1" class="wm-btn wm-btn-sm wm-btn-ghost">« Primera</a>
+    <a href="?page={{ pagination.prev_num }}" class="wm-btn wm-btn-sm wm-btn-ghost">‹ Anterior</a>
+    {% endif %}
+    
+    <span class="wm-pagination-info">Página {{ pagination.page }} de {{ pagination.pages }}</span>
+    
+    {% if pagination.has_next %}
+    <a href="?page={{ pagination.next_num }}" class="wm-btn wm-btn-sm wm-btn-ghost">Siguiente ›</a>
+    <a href="?page={{ pagination.pages }}" class="wm-btn wm-btn-sm wm-btn-ghost">Última »</a>
+    {% endif %}
+  </div>
+  {% endif %}
+</section>
+
+<!-- Modal para historial detallado -->
+<div id="historyModal" class="wm-modal" style="display: none;">
+  <div class="wm-modal-content wm-modal-large">
+    <div class="wm-modal-header">
+      <h2 id="historyTitle">Historial de usuario</h2>
+      <button class="wm-modal-close" onclick="closeHistoryModal()">✕</button>
+    </div>
+    <div class="wm-modal-body" id="historyContent">
+      <div class="wm-loading">Cargando historial...</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Búsqueda y filtrado en tiempo real
+document.getElementById('searchInput').addEventListener('input', filterTable);
+document.getElementById('roleFilter').addEventListener('change', filterTable);
+document.getElementById('statusFilter').addEventListener('change', filterTable);
+
+function filterTable() {
+  const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+  const roleFilter = document.getElementById('roleFilter').value;
+  const statusFilter = document.getElementById('statusFilter').value;
+  const rows = document.querySelectorAll('#usersTableBody .user-row');
+  let visibleCount = 0;
+
+  rows.forEach(row => {
+    const name = row.dataset.name.toLowerCase();
+    const phone = row.dataset.phone.toLowerCase();
+    const email = row.dataset.email.toLowerCase();
+    const wap = row.dataset.wap.toLowerCase();
+    const role = row.dataset.role;
+    const isActive = row.dataset.active === 'True';
+
+    const matchesSearch = name.includes(searchTerm) || phone.includes(searchTerm) || 
+                         email.includes(searchTerm) || wap.includes(searchTerm);
+    const matchesRole = !roleFilter || role === roleFilter;
+    const matchesStatus = !statusFilter || 
+                         (statusFilter === 'active' && isActive) || 
+                         (statusFilter === 'inactive' && !isActive);
+
+    if (matchesSearch && matchesRole && matchesStatus) {
+      row.style.display = '';
+      visibleCount++;
+    } else {
+      row.style.display = 'none';
+    }
+  });
+
+  document.getElementById('noResults').style.display = visibleCount === 0 ? 'block' : 'none';
+}
+
+// Ver historial detallado
+document.querySelectorAll('.view-history').forEach(btn => {
+  btn.addEventListener('click', function() {
+    const userId = this.dataset.userId;
+    loadUserHistory(userId);
+  });
+});
+
+function loadUserHistory(userId) {
+  const modal = document.getElementById('historyModal');
+  const content = document.getElementById('historyContent');
+  
+  content.innerHTML = '<div class="wm-loading">Cargando historial...</div>';
+  modal.style.display = 'flex';
+
+  fetch(`/api/user/${userId}/history`)
+    .then(response => response.json())
+    .then(data => {
+      if (data.error) {
+        content.innerHTML = `<div class="wm-alert wm-alert-danger">${data.error}</div>`;
+        return;
+      }
+
+      let html = `
+        <div class="wm-user-detail">
+          <div class="wm-detail-row">
+            <strong>Nombre:</strong> ${data.user.full_name || '(Sin nombre)'}
+          </div>
+          <div class="wm-detail-row">
+            <strong>Teléfono:</strong> ${data.user.phone}
+          </div>
+          <div class="wm-detail-row">
+            <strong>Email:</strong> ${data.user.email}
+          </div>
+          <div class="wm-detail-row">
+            <strong>Rol:</strong> ${data.user.role}
+          </div>
+          <div class="wm-detail-row">
+            <strong>Código WAP:</strong> <code>${data.user.wap_code}</code>
+          </div>
+          <div class="wm-detail-row">
+            <strong>Estado:</strong> ${data.user.is_active ? 'Activo' : 'Bloqueado'}
+          </div>
+          <div class="wm-detail-row">
+            <strong>Miembro desde:</strong> ${new Date(data.user.created_at).toLocaleDateString('es-ES')}
+          </div>
+        </div>
+
+        <h3>💰 Billetera</h3>
+        <div class="wm-wallet-detail">
+          <div class="wm-detail-row">
+            <strong>Balance:</strong> ${parseFloat(data.wallet.balance).toFixed(2)} ${data.wallet.currency}
+          </div>
+        </div>
+
+        <h3>📊 Estadísticas</h3>
+        <div class="wm-stats-grid">
+          <div class="wm-stat-box">
+            <div class="wm-stat-label">Enviado</div>
+            <div class="wm-stat-value">${parseFloat(data.statistics.total_sent).toLocaleString('es-ES', {minimumFractionDigits: 2})} XAF</div>
+          </div>
+          <div class="wm-stat-box">
+            <div class="wm-stat-label">Recibido</div>
+            <div class="wm-stat-value">${parseFloat(data.statistics.total_received).toLocaleString('es-ES', {minimumFractionDigits: 2})} XAF</div>
+          </div>
+          <div class="wm-stat-box">
+            <div class="wm-stat-label">Recargado</div>
+            <div class="wm-stat-value">${parseFloat(data.statistics.total_recharged).toLocaleString('es-ES', {minimumFractionDigits: 2})} XAF</div>
+          </div>
+          <div class="wm-stat-box">
+            <div class="wm-stat-label">Transacciones</div>
+            <div class="wm-stat-value">${data.statistics.transaction_count}</div>
+          </div>
+        </div>
+
+        <h3>📜 Historial de movimientos</h3>
+        <div class="wm-history-list">
+      `;
+
+      if (data.history.length === 0) {
+        html += '<p class="wm-muted">Sin movimientos registrados.</p>';
+      } else {
+        data.history.forEach(entry => {
+          const date = new Date(entry.timestamp);
+          const icon = entry.type === 'sent' ? '📤' : entry.type === 'received' ? '📥' : '🔄';
+          const typeLabel = entry.type === 'sent' ? 'Enviado' : entry.type === 'received' ? 'Recibido' : 'Recarga';
+          
+          html += `
+            <div class="wm-history-item wm-history-${entry.type}">
+              <div class="wm-history-icon">${icon}</div>
+              <div class="wm-history-details">
+                <div class="wm-history-description">${entry.description}</div>
+                <div class="wm-history-counterpart">${entry.counterpart || '-'}</div>
+                <div class="wm-history-timestamp">${date.toLocaleString('es-ES')}</div>
+              </div>
+              <div class="wm-history-amount ${entry.type === 'sent' ? 'wm-amount-out' : 'wm-amount-in'}">
+                ${entry.type === 'sent' ? '-' : '+'}${parseFloat(entry.amount).toFixed(2)} ${entry.currency}
+              </div>
+              <div class="wm-history-status">${entry.status === 'completed' ? '✓' : '⏳'}</div>
+            </div>
+          `;
+        });
+      }
+
+      html += '</div>';
+      content.innerHTML = html;
+    })
+    .catch(error => {
+      content.innerHTML = `<div class="wm-alert wm-alert-danger">Error al cargar historial: ${error.message}</div>`;
+    });
+}
+
+function closeHistoryModal() {
+  document.getElementById('historyModal').style.display = 'none';
+}
+
+// Cerrar modal al hacer clic fuera
+document.getElementById('historyModal').addEventListener('click', function(e) {
+  if (e.target === this) {
+    closeHistoryModal();
+  }
+});
+</script>
+{% endblock %}
+

@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard · WapMoney{% endblock %}
+
+{% block content %}
+<section class="wm-section">
+  <div class="wm-dashboard-header">
+    <div>
+      <h1>
+        {% if user.role == 'business' %} Comercio {% elif user.role == 'admin' %}
+        Administrador {% else %} Hola {% endif %} {{ user.phone or user.email }}
+      </h1>
+      <p class="wm-muted">
+        Código WAP: <strong>{{ user.wap_code }}</strong>
+        {% if user.merchant_type %}
+        · Tipo: {{ user.merchant_type|capitalize }}
+        {% endif %}
+      </p>
+    </div>
+    <div class="wm-dashboard-actions">
+      {% if user.role == 'user' %}
+      <a href="{{ url_for('send_money') }}" class="wm-btn wm-btn-primary">
+        Enviar dinero
+      </a>
+      <a href="{{ url_for('receive_money') }}" class="wm-btn wm-btn-ghost">
+        Recibir dinero
+      </a>
+      <a href="{{ url_for('recharge') }}" class="wm-btn wm-btn-ghost">
+        Recargar saldo
+      </a>
+      <a href="{{ url_for('invoice_enter') }}" class="wm-btn wm-btn-ghost">
+        Comprar (pagar factura)
+      </a>
+      {% elif user.role == 'business' %}
+      <a href="{{ url_for('business_sell') }}" class="wm-btn wm-btn-primary">
+        Vender (crear factura)
+      </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="wm-grid-3">
+    <article class="wm-stat-card wm-stat-card-large">
+      <h2>Saldo disponible</h2>
+      <p class="wm-balance">
+        {{ "%.2f"|format((wallet.balance or 0)|float) }} <span>XAF</span>
+      </p>
+    </article>
+
+    <article class="wm-stat-card">
+      <h3>Últimas transacciones</h3>
+      {% if transactions %}
+      <ul class="wm-list">
+        {% for tx in transactions %}
+        <li>
+          <div>
+            <span class="wm-tag">{{ tx.type }}</span>
+            <p class="wm-muted">
+              {{ tx.timestamp.strftime("%d/%m/%Y %H:%M") }}
+            </p>
+          </div>
+          <div class="wm-amount {{ 'wm-amount-out' if tx.sender_id == user.id else 'wm-amount-in' }}">
+            {% if tx.sender_id == user.id %}-{% else %}+{% endif %}
+            {{ "%.2f"|format(tx.amount) }} XAF
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="wm-muted">Aún no tienes movimientos.</p>
+      {% endif %}
+    </article>
+
+    <article class="wm-stat-card">
+      <h3>Accesos rápidos</h3>
+      <ul class="wm-links">
+        {% if user.role == 'user' %}
+        <li><a href="{{ url_for('send_money') }}">Enviar a un número o por QR</a></li>
+        <li><a href="{{ url_for('receive_money') }}">Recibir dinero (mostrar mi QR/código)</a></li>
+        <li>
+          <a href="{{ url_for('recharge') }}">Canjear un ticket de recarga</a>
+        </li>
+        <li>
+          <a href="{{ url_for('invoice_enter') }}">Pagar factura de un comercio</a>
+        </li>
+        {% elif user.role == 'business' %}
+        <li>
+          <a href="{{ url_for('business_sell') }}"
+            >Generar factura por producto o servicio</a
+          >
+        </li>
+        {% endif %}
+      </ul>
+    </article>
+  </div>
+</section>
+{% endblock %}
+

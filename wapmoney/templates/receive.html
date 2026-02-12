@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}Recibir dinero · WapMoney{% endblock %}
+
+{% block content %}
+<section class="wm-section wm-section-narrow">
+  <h1>Recibir dinero</h1>
+  <p class="wm-muted">
+    Quien te vaya a enviar dinero puede escanear este código QR o introducir tu
+    código WAP en la opción <strong>Enviar</strong>. No se anula el envío directo por teléfono; esta opción lo complementa.
+  </p>
+
+  <div class="wm-card wm-card-receive">
+    <p class="wm-muted">Tu código WAP</p>
+    <p class="wm-code-display" style="font-size: 1.15rem; letter-spacing: 0.08em; font-weight: 600;">{{ user.wap_code }}</p>
+    <button type="button" id="copyWAP" class="wm-btn wm-btn-ghost wm-btn-full">Copiar código</button>
+
+    {% if qr_url %}
+    <div class="wm-receive-qr-wrap">
+      <p class="wm-muted">Escanea este QR para pagarme</p>
+      <img
+        src="{{ qr_url }}"
+        alt="QR para recibir pagos"
+        class="wm-receive-qr-img"
+      />
+    </div>
+    {% endif %}
+
+    <p class="wm-muted wm-receive-hint">
+      La otra persona abre <strong>Enviar</strong>, escanea este QR o pega tu código WAP, indica el monto y confirma.
+    </p>
+    <p class="wm-muted wm-receive-https-hint">
+      Para usar el escáner de cámara desde el móvil, abre la app por <strong>https://</strong> (ej. ejecutando <code>python run_https.py</code> y entrando por https://tu-ip:5000).
+    </p>
+  </div>
+</section>
+
+<script>
+  document.getElementById("copyWAP").addEventListener("click", function() {
+    var code = "{{ user.wap_code }}";
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(function() {
+        alert("Código copiado: " + code);
+      }).catch(function() {
+        fallbackCopy(code);
+      });
+    } else {
+      fallbackCopy(code);
+    }
+  });
+  function fallbackCopy(code) {
+    var i = document.createElement("input");
+    i.value = code;
+    document.body.appendChild(i);
+    i.select();
+    document.execCommand("copy");
+    document.body.removeChild(i);
+    alert("Código copiado: " + code);
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Completar perfil · WapMoney{% endblock %}
+
+{% block content %}
+<section class="wm-section wm-section-narrow" style="margin-top: 80px;">
+  <div class="wm-auth-card">
+    <div style="text-align: center; margin-bottom: 24px;">
+      <div style="font-size: 48px; margin-bottom: 16px;">👤</div>
+      <h1>Completa tu perfil</h1>
+      <p class="wm-muted" style="margin: 0;">
+        Necesitamos tu nombre para que puedas usar WapMoney. Es un paso rápido y seguro.
+      </p>
+    </div>
+
+    <form method="post" class="wm-form">
+      <div class="wm-form-group">
+        <label for="full_name">Tu nombre completo *</label>
+        <input
+          type="text"
+          id="full_name"
+          name="full_name"
+          placeholder="Ej: Juan Pérez"
+          required
+          minlength="2"
+          maxlength="120"
+          autofocus
+        />
+        <small style="color: var(--text-muted); margin-top: 4px; display: block;">
+          Usa tu nombre real para una mejor experiencia.
+        </small>
+      </div>
+
+      <button type="submit" class="wm-btn wm-btn-primary wm-btn-full">
+        Guardar y continuar
+      </button>
+    </form>
+
+    <div style="margin-top: 20px; padding: 16px; background: var(--primary-soft); border-radius: var(--radius-md);">
+      <p style="margin: 0; font-size: 13px; color: var(--text-main);">
+        <strong>¿Por qué pedimos tu nombre?</strong><br/>
+        Tu nombre aparece en las transacciones y ayuda a otros usuarios a identificarte. Es necesario para cumplir con políticas de seguridad.
+      </p>
+    </div>
+
+    <p class="wm-auth-switch" style="text-align: center;">
+      <a href="{{ url_for('logout') }}" style="color: var(--text-muted); font-size: 12px;">
+        Cerrar sesión
+      </a>
+    </p>
+  </div>
+</section>
+{% endblock %}

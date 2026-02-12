@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}Panel admin · WapMoney{% endblock %}
+
+{% block content %}
+<section class="wm-section">
+  <div class="wm-dashboard-header">
+    <div>
+      <h1>Panel de administración</h1>
+      <p class="wm-muted">
+        Control central de usuarios, comercios, recargas y retiros.
+      </p>
+    </div>
+    <div class="wm-dashboard-actions">
+      <a href="{{ url_for('admin_metrics') }}" class="wm-btn wm-btn-primary">
+        📊 Métricas en Tiempo Real
+      </a>
+      <a href="{{ url_for('admin_tickets') }}" class="wm-btn wm-btn-primary">
+        Tickets de recarga
+      </a>
+      <a href="{{ url_for('admin_cash') }}" class="wm-btn wm-btn-ghost">
+        Depósitos y retiros
+      </a>
+      <a href="{{ url_for('admin_users') }}" class="wm-btn wm-btn-ghost">
+        Gestión de cuentas
+      </a>
+    </div>
+  </div>
+
+  <div class="wm-grid-3">
+    <article class="wm-stat-card wm-stat-card-large">
+      <h2>Métricas principales</h2>
+      <ul class="wm-links">
+        <li>Usuarios personales: <strong>{{ total_users }}</strong></li>
+        <li>Comercios: <strong>{{ total_business }}</strong></li>
+        <li>Transacciones totales: <strong>{{ total_txs }}</strong></li>
+        <li>
+          Volumen movido:
+          <strong>{{ "%.2f"|format(total_volume or 0) }} XAF</strong>
+        </li>
+      </ul>
+    </article>
+
+    <article class="wm-stat-card">
+      <h3>Últimas transacciones</h3>
+      {% if recent_txs %}
+      <div class="transactions-list">
+        {% for tx in recent_txs %}
+        <div class="transaction-item">
+          <div class="transaction-info">
+            <div class="transaction-type">{{ tx.type }}</div>
+            <div class="transaction-user">
+              {% if tx.sender_id %}
+                De: {{ tx.sender_id }}
+              {% endif %}
+              {% if tx.receiver_id %}
+                Para: {{ tx.receiver_id }}
+              {% endif %}
+            </div>
+            <div class="transaction-time">
+              {{ tx.timestamp.strftime("%d/%m/%Y %H:%M:%S") }}
+            </div>
+          </div>
+          <div class="transaction-amount">
+            {{ "%.2f"|format(tx.amount) }} XAF
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      <p class="wm-muted" style="font-size: 11px; margin-top: 8px; text-align: center;">
+        ↕️ Desplázate para ver más transacciones
+      </p>
+      {% else %}
+      <p class="wm-muted">Todavía no hay movimientos registrados.</p>
+      {% endif %}
+    </article>
+
+    <article class="wm-stat-card">
+      <h3>Accesos rápidos</h3>
+      <ul class="wm-links">
+        <li><a href="{{ url_for('admin_metrics') }}">📊 Dashboard de Métricas</a></li>
+        <li><a href="{{ url_for('admin_tickets') }}">Crear tickets de recarga</a></li>
+        <li><a href="{{ url_for('admin_cash') }}">Registrar depósitos/retiros</a></li>
+        <li><a href="{{ url_for('admin_users') }}">Bloquear o habilitar cuentas</a></li>
+      </ul>
+    </article>
+  </div>
+</section>
+{% endblock %}
+

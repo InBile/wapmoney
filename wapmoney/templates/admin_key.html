@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}Panel admin · WapMoney{% endblock %}
+
+{% block content %}
+<section class="wm-section wm-section-narrow">
+  <h1>Acceso administrador (demo)</h1>
+  <p class="wm-muted">
+    Esta pantalla está pensada solo para entorno de pruebas. En producción se
+    usarían roles y autenticación más estricta.
+  </p>
+
+  <form method="post" class="wm-form wm-card">
+    <div class="wm-form-group">
+      <label for="key">Clave de administrador</label>
+      <input type="password" id="key" name="key" required />
+    </div>
+    <button type="submit" class="wm-btn wm-btn-primary wm-btn-full">
+      Entrar
+    </button>
+  </form>
+</section>
+{% endblock %}
+

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{% block title %}WapMoney{% endblock %}</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/style.css') }}"
+    />
+    <script>
+      // Mostrar pantalla de carga mientras la página se carga
+      (function() {
+        const loadingScreen = document.createElement('div');
+        loadingScreen.id = 'wm-initial-loading';
+        loadingScreen.className = 'wm-loading-screen';
+        loadingScreen.innerHTML = `
+          <div class="wm-loading-content">
+            <div class="wm-loading-spinner"></div>
+            <p>WapMoney</p>
+          </div>
+        `;
+        document.documentElement.appendChild(loadingScreen);
+      })();
+    </script>
+  </head>
+  <body {% if session.get('user_id') %}data-user-id="{{ session.get('user_id') }}"{% endif %} {% if session.get('role') == 'admin' %}data-is-admin="true"{% endif %}>
+    <header class="wm-header">
+      <div class="wm-header-inner">
+        <a href="{{ url_for('index') }}" class="wm-logo">
+          <span class="wm-logo-symbol">
+            <img
+              src="{{ url_for('logo_file', filename='logowap.png') }}"
+              alt="WapMoney"
+              class="wm-logo-img"
+            />
+          </span>
+          <span class="wm-logo-text">WapMoney</span>
+        </a>
+
+        <nav class="wm-nav">
+          {% if session.get('user_id') %}
+          <a href="{{ url_for('dashboard') }}">Mi billetera</a>
+          {% if (session.get('role') or current_role) == 'user' %}
+          <a href="{{ url_for('send_money') }}">Enviar</a>
+          <a href="{{ url_for('receive_money') }}">Recibir</a>
+          <a href="{{ url_for('recharge') }}">Recargar</a>
+          <a href="{{ url_for('invoice_enter') }}">Comprar</a>
+          {% elif (session.get('role') or current_role) == 'business' %}
+          <a href="{{ url_for('business_sell') }}">Vender</a>
+          {% endif %}
+          <a href="{{ url_for('logout') }}" class="wm-btn wm-btn-ghost">
+            Cerrar sesión
+          </a>
+          {% else %}
+          <a href="{{ url_for('login_user') }}">Soy usuario</a>
+          <a href="{{ url_for('login_business') }}">Soy comercio</a>
+          <a href="{{ url_for('register_user') }}" class="wm-btn wm-btn-primary">
+            Crear cuenta
+          </a>
+          {% endif %}
+        </nav>
+      </div>
+    </header>
+
+    <main class="wm-main">
+      {% with messages = get_flashed_messages(with_categories=true) %} {% if
+      messages %}
+      <div class="wm-flash-container">
+        {% for category, message in messages %}
+        <div class="wm-flash wm-flash-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+      {% endif %} {% endwith %}
+
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="wm-footer">
+      <p>
+        © {{ 2026 }} WapMoney · todos los derechos reservados-GQ(+240555558213) · POWERED BY: WAP 
+        <a href="{{ url_for('legal_terms') }}">Términos y condiciones</a> ·
+        <a href="{{ url_for('about') }}">Conocer más</a>
+      </p>
+    </footer>
+    
+    <!-- WebSocket Indicator -->
+    <div id="ws-connection-status" class="ws-status ws-status-connecting" title="Conectando..."></div>
+    
+    <!-- Scripts -->
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/notifications.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/websocket-client.js') }}"></script>
+  </body>
+</html>
+

@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+
+{% block title %}Enviar dinero · WapMoney{% endblock %}
+
+{% block content %}
+<section class="wm-section wm-section-narrow">
+  <h1>Enviar dinero</h1>
+  <p class="wm-muted">
+    Saldo actual:
+    <strong>{{ "%.2f"|format(wallet.balance or 0) }} XAF</strong>
+  </p>
+
+  <div class="wm-card" style="margin-bottom: 16px">
+    <p id="cameraUnavailableMsg" class="wm-muted" style="display: none; font-size: 13px; margin-bottom: 10px; padding: 10px; background: rgba(255,193,7,0.15); border-radius: 8px;">
+      La cámara solo funciona en <strong>https://</strong> o en <strong>localhost</strong>. Si entras por IP sin HTTPS, usa el código WAP manualmente.
+    </p>
+    <button
+      type="button"
+      id="scanWAPBtn"
+      class="wm-btn wm-btn-ghost wm-btn-full"
+      style="margin-bottom: 8px"
+    >
+      📷 Escanear código WAP con cámara
+    </button>
+    <div id="qr-scanner-container" style="display: none; text-align: center">
+      <video id="qr-video" style="width: 100%; max-width: 400px; border-radius: 12px; background: #000"></video>
+      <p class="wm-muted" style="margin-top: 8px; font-size: 12px">
+        Apunta la cámara al código QR del destinatario
+      </p>
+      <button
+        type="button"
+        id="stopScanBtn"
+        class="wm-btn wm-btn-ghost"
+        style="margin-top: 8px"
+      >
+        Cancelar escaneo
+      </button>
+    </div>
+    <p class="wm-scan-or">o</p>
+    <label class="wm-upload-qr-label wm-btn wm-btn-ghost wm-btn-full" for="uploadWAPQR">
+      📤 Subir foto del código QR
+    </label>
+    <input type="file" id="uploadWAPQR" class="wm-upload-qr-input" accept="image/*" capture="environment" />
+  </div>
+
+  <form method="post" class="wm-form wm-card">
+    <div class="wm-form-group">
+      <label for="target_phone">Teléfono del destinatario</label>
+      <input
+        type="text"
+        id="target_phone"
+        name="target_phone"
+        placeholder="+240 6XX XXX XXX"
+        value="{{ preset_receiver.phone if preset_receiver else '' }}"
+      />
+    </div>
+    <div class="wm-form-group">
+      <label for="target_wap">Código WAP</label>
+      <input
+        type="text"
+        id="target_wap"
+        name="target_wap"
+        placeholder="WAP-XXX-XXXX-XXXXX-GQ"
+        value="{{ preset_receiver.wap_code if preset_receiver else '' }}"
+      />
+    </div>
+    <div class="wm-form-group">
+      <label for="amount">Monto (XAF)</label>
+      <input
+        type="number"
+        id="amount"
+        name="amount"
+        step="0.01"
+        min="1"
+        placeholder="1000"
+        required
+      />
+    </div>
+    <button type="submit" class="wm-btn wm-btn-primary wm-btn-full">
+      Enviar ahora
+    </button>
+  </form>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<script>
+  const scanBtn = document.getElementById("scanWAPBtn");
+  const stopBtn = document.getElementById("stopScanBtn");
+  const container = document.getElementById("qr-scanner-container");
+  const video = document.getElementById("qr-video");
+  const wapInput = document.getElementById("target_wap");
+  const cameraUnavailableMsg = document.getElementById("cameraUnavailableMsg");
+  let stream = null;
+  let scanning = false;
+
+  if (cameraUnavailableMsg && location.protocol !== "https:" && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") cameraUnavailableMsg.style.display = "block";
+
+  function setWapFromQRData(url) {
+    var u = (url || "").trim();
+    var wapMatch = u.match(/\/pay\/qr\/([A-Z0-9-]+)/i);
+    if (wapMatch) { wapInput.value = wapMatch[1]; return true; }
+    if (u.toUpperCase().indexOf("WAP-") === 0) { wapInput.value = u; return true; }
+    return false;
+  }
+
+  document.getElementById("uploadWAPQR").addEventListener("change", function() {
+    var f = this.files && this.files[0];
+    if (!f) return;
+    var url = URL.createObjectURL(f);
+    var img = new Image();
+    img.onload = function() {
+      URL.revokeObjectURL(url);
+      var canvas = document.createElement("canvas");
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      var ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0);
+      var w = canvas.width, h = canvas.height;
+      var id = ctx.getImageData(0, 0, w, h);
+      var code = typeof jsQR !== "undefined" && jsQR(id.data, w, h);
+      if (code && setWapFromQRData(code.data)) {
+        alert("Código WAP detectado. Completa el monto y envía.");
+      } else {
+        alert("No se detectó un código WAP en la imagen. Prueba otra foto o introduce el código manualmente.");
+      }
+      document.getElementById("uploadWAPQR").value = "";
+    };
+    img.onerror = function() { URL.revokeObjectURL(url); alert("Error al cargar la imagen."); document.getElementById("uploadWAPQR").value = ""; };
+    img.src = url;
+  });
+
+  scanBtn.addEventListener("click", async () => {
+    if (typeof navigator.mediaDevices === "undefined" || typeof navigator.mediaDevices.getUserMedia !== "function") {
+      alert("Tu navegador no tiene API de cámara. Usa Chrome/Firefox/Safari actualizado o introduce el código WAP manualmente.");
+      return;
+    }
+    try {
+      try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }); }
+      catch (e1) { stream = await navigator.mediaDevices.getUserMedia({ video: true }); }
+    } catch (e) {
+      var n = e && e.name;
+      if (n === "NotAllowedError" || n === "PermissionDeniedError") alert("Permiso de cámara denegado. Activa el permiso para este sitio.");
+      else if (n === "SecurityError" || (e && e.message && e.message.toLowerCase().indexOf("secure") !== -1)) alert("La cámara solo funciona en HTTPS o en localhost. Abre http://localhost:5000 en este PC o introduce el código WAP manualmente.");
+      else alert("No se pudo acceder a la cámara. Introduce el código WAP manualmente.");
+      return;
+    }
+    try {
+      video.srcObject = stream;
+      video.setAttribute("playsinline", true);
+      await video.play();
+      container.style.display = "block";
+      scanBtn.style.display = "none";
+      scanning = true;
+      scanQR();
+    } catch (err) {
+      if (stream) stream.getTracks().forEach(function(t) { t.stop(); });
+      stream = null;
+      alert("Error al mostrar el vídeo. Introduce el código WAP manualmente.");
+    }
+  });
+
+  stopBtn.addEventListener("click", () => {
+    stopScanning();
+  });
+
+  function stopScanning() {
+    scanning = false;
+    if (stream) {
+      stream.getTracks().forEach((track) => track.stop());
+      stream = null;
+    }
+    container.style.display = "none";
+    scanBtn.style.display = "block";
+    video.srcObject = null;
+  }
+
+  function scanQR() {
+    if (!scanning) return;
+
+    if (video.readyState === video.HAVE_ENOUGH_DATA) {
+      const canvas = document.createElement("canvas");
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const code = jsQR(imageData.data, imageData.width, imageData.height);
+
+      if (code && setWapFromQRData(code.data)) {
+        stopScanning();
+        alert("Código WAP escaneado correctamente.");
+      }
+    }
+
+    if (scanning) {
+      requestAnimationFrame(scanQR);
+    }
+  }
+</script>
+{% endblock %}
+
