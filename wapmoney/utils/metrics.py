@@ -88,6 +88,7 @@ class MetricsCollector:
             ).first()
             return float(result[0]) if result[0] else 0.0
         except Exception as e:
+            db.session.rollback()
             current_app.logger.error(f"Error calculating avg transaction: {e}")
             return 0.0
     
@@ -108,6 +109,7 @@ class MetricsCollector:
                 'total_wallet_volume': float(total_wallet_volume),
             }
         except Exception as e:
+            db.session.rollback()
             current_app.logger.error(f"Error getting platform stats: {e}")
             return {
                 'total_users': 0,
@@ -138,21 +140,24 @@ class MetricsCollector:
                 for email, count, volume in results
             ]
         except Exception as e:
+            db.session.rollback()
             current_app.logger.error(f"Error getting top users: {e}")
             return []
     
     def get_hourly_volume(self, hours=24):
-        """Obtener volumen por hora para visualización."""
+        """Obtener volumen por hora para visualización. Compatible con PostgreSQL y SQLite."""
         try:
             cutoff = datetime.utcnow() - timedelta(hours=hours)
+            # Usar to_char para PostgreSQL (compatible con la mayoría de BD)
+            hour_expr = db.func.to_char(Transaction.created_at, 'YYYY-MM-DD HH24:00')
             results = db.session.query(
-                db.func.strftime('%Y-%m-%d %H:00', Transaction.created_at).label('hour'),
+                hour_expr.label('hour'),
                 db.func.count(Transaction.id).label('tx_count'),
                 db.func.sum(Transaction.amount).label('volume')
             ).filter(
                 Transaction.created_at >= cutoff
             ).group_by(
-                db.func.strftime('%Y-%m-%d %H:00', Transaction.created_at)
+                hour_expr
             ).order_by('hour').all()
             
             return [
@@ -164,6 +169,7 @@ class MetricsCollector:
                 for hour, count, volume in results
             ]
         except Exception as e:
+            db.session.rollback()
             current_app.logger.error(f"Error getting hourly volume: {e}")
             return []
     
@@ -182,6 +188,7 @@ class MetricsCollector:
                 for tx_type, count in results
             ]
         except Exception as e:
+            db.session.rollback()
             current_app.logger.error(f"Error getting transaction types: {e}")
             return []
 
