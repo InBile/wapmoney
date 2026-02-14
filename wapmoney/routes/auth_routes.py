@@ -6,7 +6,8 @@ Cuando alguien inicia sesión:
 2. Se CREA un registro en tabla Session
 3. Se devuelve token único
 4. Token se almacena en cookie
-5. En próximos requests, se valida token contra BD
+5. Se establece session['user_id'] para compatibilidad con decoradores antiguos
+6. En próximos requests, se valida token contra BD
 
 Cada dispositivo:
 - Gets su propio token
@@ -14,7 +15,7 @@ Cada dispositivo:
 - Si otro dispositivo inicia sesión, conflictúa la sesión anterior
 """
 
-from flask import render_template, request, redirect, url_for, flash, make_response
+from flask import render_template, request, redirect, url_for, flash, make_response, session
 from werkzeug.security import check_password_hash
 from ..models.user import User
 from ..models.session import Session
@@ -56,6 +57,10 @@ def register_auth_routes(app):
                 ttl_days=30,
                 handle_conflicts=True  # Revoca sesiones antiguas de este usuario
             )
+            
+            # ✅ SINCRONIZAR: Establecer session['user_id'] para compatibilidad con decoradores antiguos
+            session['user_id'] = user.id
+            session['role'] = user.role
             
             # Devolver token en cookie segura
             response = make_response(redirect(url_for('dashboard')))
@@ -104,6 +109,10 @@ def register_auth_routes(app):
                 handle_conflicts=True
             )
             
+            # ✅ SINCRONIZAR: Establecer session['user_id'] para compatibilidad con decoradores antiguos
+            session['user_id'] = user.id
+            session['role'] = user.role
+            
             response = make_response(redirect(url_for('dashboard')))
             response.set_cookie(
                 'wap_token',
@@ -150,6 +159,10 @@ def register_auth_routes(app):
                 handle_conflicts=True
             )
             
+            # ✅ SINCRONIZAR: Establecer session['user_id'] para compatibilidad con decoradores antiguos
+            session['user_id'] = user.id
+            session['role'] = user.role
+            
             response = make_response(redirect(url_for('admin_dashboard')))
             response.set_cookie(
                 'wap_token',
@@ -168,25 +181,31 @@ def register_auth_routes(app):
     
     @app.route("/logout", methods=["GET", "POST"])
     def logout():
-        """Cerrar sesión (este dispositivo)."""
-        # Obtener token actual
+        """Cerrar sesión (este dispositivo) - ROBUSTO."""
+        # 1. Revocar token de sesión en BD
         token = request.cookies.get('wap_token')
         if token:
             session_obj = Session.query.filter_by(token=token).first()
             if session_obj:
                 session_obj.revoke("Logout manual")
         
-        # Borrar cookie
+        # 2. Limpiar session Flask completamente ANTES de redirect
+        session.clear()  # ✅ Limpia TODOS los datos de sesión
+        
+        # 3. Crear respuesta con redirección a index
         response = make_response(redirect(url_for('index')))
+        
+        # 4. Borrar cookie del token
         response.set_cookie('wap_token', '', max_age=0)
         
-        flash('Sesión cerrada.', 'info')
+        # 5. Mostrar flash confirmation
+        flash('Sesión cerrada correctamente.', 'success')
         return response
     
     
     @app.route("/logout/all", methods=["GET", "POST"])
     def logout_all():
-        """Cerrar sesión en TODOS los dispositivos."""
+        """Cerrar sesión en TODOS los dispositivos - ROBUSTO."""
         token = request.cookies.get('wap_token')
         if not token:
             flash('No hay sesión activa.', 'warning')
@@ -201,8 +220,12 @@ def register_auth_routes(app):
         user_id = session_obj.user_id
         Session.revoke_all_user_sessions(user_id, "Logout global")
         
+        # ✅ Limpiar session Flask completamente
+        session.clear()
+        
+        # ✅ Crear respuesta
         response = make_response(redirect(url_for('index')))
         response.set_cookie('wap_token', '', max_age=0)
         
-        flash('Sesión cerrada en todos los dispositivos.', 'info')
+        flash('Sesión cerrada en todos los dispositivos.', 'success')
         return response

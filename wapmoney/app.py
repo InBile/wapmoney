@@ -480,11 +480,20 @@ def create_app():
     @limiter.limit("30 per minute")  # Limitar envíos
     def send_money():
         user = current_user()
+        # ✅ Doble validación por si acaso
+        if not user:
+            flash("Por favor inicia sesión para continuar.", "danger")
+            return redirect(url_for("login_user"))
+        
         if user.role != "user":
             flash("Solo las cuentas de usuario pueden enviar saldo.", "danger")
             return redirect(url_for("dashboard"))
 
         wallet = Wallet.query.filter_by(user_id=user.id).first()
+        if not wallet:
+            wallet = Wallet(user_id=user.id, balance=0)
+            db.session.add(wallet)
+            db.session.commit()
 
         preset_receiver = None
         target_wap_code = request.args.get("wap_code")
@@ -492,49 +501,53 @@ def create_app():
             preset_receiver = User.query.filter_by(wap_code=target_wap_code).first()
 
         if request.method == "POST":
-            target_phone = (request.form.get("target_phone") or "").strip()
-            target_wap = (request.form.get("target_wap") or "").strip()
-            amount_raw = request.form.get("amount")
-
-            # Validar monto
             try:
-                amount = float(amount_raw)
-                if amount <= 0:
-                    raise ValueError("Monto debe ser > 0")
-                if amount > 1000000:  # Límite de seguridad
-                    raise ValueError("Monto excede límite máximo")
-            except (TypeError, ValueError) as e:
-                flash(f"Monto inválido: {str(e)}.", "danger")
-                return redirect(url_for("send_money"))
+                target_phone = (request.form.get("target_phone") or "").strip()
+                target_wap = (request.form.get("target_wap") or "").strip()
+                amount_raw = request.form.get("amount")
 
-            balance_sender = float(wallet.balance or 0)
-            if balance_sender < amount:
-                flash("Saldo insuficiente.", "danger")
-                return redirect(url_for("send_money"))
+                # Validar monto
+                if not amount_raw:
+                    flash("Monto requerido.", "danger")
+                    return redirect(url_for("send_money"))
+                    
+                try:
+                    amount = float(amount_raw)
+                    if amount <= 0:
+                        raise ValueError("Monto debe ser > 0")
+                    if amount > 1000000:  # Límite de seguridad
+                        raise ValueError("Monto excede límite máximo")
+                except (TypeError, ValueError) as e:
+                    flash(f"Monto inválido: {str(e)}.", "danger")
+                    return redirect(url_for("send_money"))
 
-            # Buscar receptor (usar índices)
-            receiver = None
-            if target_wap:
-                receiver = User.query.filter_by(wap_code=target_wap).first()
-            if not receiver and target_phone:
-                receiver = User.query.filter_by(phone=target_phone).first()
+                balance_sender = float(wallet.balance or 0)
+                if balance_sender < amount:
+                    flash("Saldo insuficiente.", "danger")
+                    return redirect(url_for("send_money"))
 
-            if not receiver:
-                flash("No se encontró un usuario o comercio con esos datos.", "danger")
-                return redirect(url_for("send_money"))
+                # Buscar receptor (usar índices)
+                receiver = None
+                if target_wap:
+                    receiver = User.query.filter_by(wap_code=target_wap).first()
+                if not receiver and target_phone:
+                    receiver = User.query.filter_by(phone=target_phone).first()
 
-            if receiver.id == user.id:
-                flash("No puedes enviarte saldo a ti mismo.", "danger")
-                return redirect(url_for("send_money"))
+                if not receiver:
+                    flash("No se encontró un usuario o comercio con esos datos.", "danger")
+                    return redirect(url_for("send_money"))
 
-            # Verificar wallet del receptor
-            receiver_wallet = Wallet.query.filter_by(user_id=receiver.id).first()
-            if not receiver_wallet:
-                receiver_wallet = Wallet(user_id=receiver.id, balance=0)
-                db.session.add(receiver_wallet)
-                db.session.flush()
+                if receiver.id == user.id:
+                    flash("No puedes enviarte saldo a ti mismo.", "danger")
+                    return redirect(url_for("send_money"))
 
-            try:
+                # Verificar wallet del receptor
+                receiver_wallet = Wallet.query.filter_by(user_id=receiver.id).first()
+                if not receiver_wallet:
+                    receiver_wallet = Wallet(user_id=receiver.id, balance=0)
+                    db.session.add(receiver_wallet)
+                    db.session.flush()
+
                 balance_receiver = float(receiver_wallet.balance or 0)
                 wallet.balance = balance_sender - amount
                 receiver_wallet.balance = balance_receiver + amount
@@ -569,7 +582,8 @@ def create_app():
                 return redirect(url_for("dashboard"))
             except Exception as e:
                 db.session.rollback()
-                flash(f"Error al procesar: {str(e)}", "danger")
+                app.logger.error(f"Error en send_money: {str(e)}", exc_info=True)
+                flash(f"Error al procesar la transferencia. Por favor intenta de nuevo.", "danger")
                 return redirect(url_for("send_money"))
 
         return render_template(
@@ -635,6 +649,11 @@ def create_app():
     @name_required
     def recharge():
         user = current_user()
+        # ✅ Doble validación por si acaso
+        if not user:
+            flash("Por favor inicia sesión para continuar.", "danger")
+            return redirect(url_for("login_user"))
+        
         if user.role != "user":
             flash("Solo las cuentas de usuario pueden recargar saldo.", "danger")
             return redirect(url_for("dashboard"))
@@ -646,14 +665,14 @@ def create_app():
             db.session.commit()
 
         if request.method == "POST":
-            raw_code = (request.form.get("code") or "").strip()
-            # Normalizar: solo mayúsculas, guión y alfanuméricos (evita caracteres invisibles al copiar/pegar)
-            code = "".join(c for c in raw_code.upper() if (c.isalnum() or c == "-")).strip()
-            if not code or not code.startswith("RCG-"):
-                flash("Introduce un código de recarga válido (formato RCG-XXXXXXXXXX).", "danger")
-                return redirect(url_for("recharge"))
-
             try:
+                raw_code = (request.form.get("code") or "").strip()
+                # Normalizar: solo mayúsculas, guión y alfanuméricos (evita caracteres invisibles al copiar/pegar)
+                code = "".join(c for c in raw_code.upper() if (c.isalnum() or c == "-")).strip()
+                if not code or not code.startswith("RCG-"):
+                    flash("Introduce un código de recarga válido (formato RCG-XXXXXXXXXX).", "danger")
+                    return redirect(url_for("recharge"))
+
                 # Optimización: usar filter_by en lugar de filter para índices
                 ticket = RechargeTicket.query.filter_by(code=code, is_used=False).first()
                 if not ticket:
@@ -689,12 +708,12 @@ def create_app():
                 return redirect(url_for("dashboard"))
             except (TypeError, ValueError) as e:
                 db.session.rollback()
-                app.logger.error(f"Error en recargas (ValueError): {e}")
+                app.logger.error(f"Error en recargas (ValueError): {e}", exc_info=True)
                 flash("Código o monto inválido. Verifica el código e inténtalo de nuevo.", "danger")
                 return redirect(url_for("recharge"))
             except Exception as e:
                 db.session.rollback()
-                app.logger.error(f"Error en recargas: {e}")
+                app.logger.error(f"Error en recargas: {str(e)}", exc_info=True)
                 flash("Error al procesar la recarga. Inténtalo de nuevo.", "danger")
                 return redirect(url_for("recharge"))
 

@@ -15,36 +15,53 @@ except ImportError:
 
 
 def login_required(f):
-    """Decorador para requerir login."""
+    """Decorador para requerir login - ROBUSTO."""
     @wraps(f)
     def decorated_function(*args, **kwargs):
-        if 'user_id' not in session:
+        # Verificar que session['user_id'] exista y sea válido
+        user_id = session.get('user_id')
+        if not user_id:
             flash('Por favor inicia sesión primero.', 'danger')
             return redirect(url_for('login_user'))
+        
+        # Validar que el usuario aún existe en BD
+        user = User.query.get(user_id)
+        if not user or not user.is_active:
+            # Usuario eliminado o desactivado - vieja sesión
+            session.clear()
+            flash('Tu cuenta ya no está disponible. Por favor inicia sesión nuevamente.', 'danger')
+            return redirect(url_for('login_user'))
+        
         return f(*args, **kwargs)
     return decorated_function
 
 
 def name_required(f):
     """
-    Decorador para validar que el usuario tenga nombre.
+    Decorador para validar que el usuario tenga nombre - ROBUSTO.
     Si no tiene nombre, lo redirige a la página de actualización de perfil.
     Excepto para admin.
     """
     @wraps(f)
     def decorated_function(*args, **kwargs):
-        if 'user_id' not in session:
+        user_id = session.get('user_id')
+        if not user_id:
             flash('Por favor inicia sesión primero.', 'danger')
             return redirect(url_for('login_user'))
         
-        user = User.query.get(session.get('user_id'))
+        user = User.query.get(user_id)
+        if not user or not user.is_active:
+            # Usuario válido pero desactivado - limpiar sesión
+            session.clear()
+            flash('Tu cuenta ya no está disponible. Por favor inicia sesión nuevamente.', 'danger')
+            return redirect(url_for('login_user'))
         
         # Admin no necesita nombres
-        if user and user.role == 'admin':
+        if user.role == 'admin':
             return f(*args, **kwargs)
         
         # Validar que el usuario tenga nombre
-        if not user or not user.full_name:
+        if not user.full_name:
             if request.endpoint != 'complete_profile':
                 flash('Por favor completa tu perfil con tu nombre para continuar.', 'warning')
                 return redirect(url_for('complete_profile'))
@@ -54,16 +71,22 @@ def name_required(f):
 
 
 def admin_required(f):
-    """Decorador para requerir rol de admin."""
+    """Decorador para requerir rol de admin - ROBUSTO."""
     @wraps(f)
     def decorated_function(*args, **kwargs):
-        if 'user_id' not in session:
+        user_id = session.get('user_id')
+        if not user_id:
             flash('Acceso denegado. Por favor inicia sesión.', 'danger')
-            return redirect(url_for('login_user'))
+            return redirect(url_for('admin_login'))
         
-        user = User.query.get(session.get('user_id'))
-        if not user or user.role != 'admin':
-            flash('No tienes permiso para acceder a esta página.', 'danger')
+        user = User.query.get(user_id)
+        if not user or not user.is_active:
+            session.clear()
+            flash('Tu cuenta ya no está disponible. Por favor inicia sesión nuevamente.', 'danger')
+            return redirect(url_for('admin_login'))
+        
+        if user.role != 'admin':
+            flash('No tienes permiso para acceder a esta página. Solo administradores.', 'danger')
             return redirect(url_for('dashboard'))
         
         return f(*args, **kwargs)
@@ -71,24 +94,30 @@ def admin_required(f):
 
 
 def business_required(f):
-    """Decorador para requerir rol de negocio."""
+    """Decorador para requerir rol de negocio - ROBUSTO."""
     @wraps(f)
     def decorated_function(*args, **kwargs):
-        if 'user_id' not in session:
+        user_id = session.get('user_id')
+        if not user_id:
             flash('Acceso denegado. Por favor inicia sesión.', 'danger')
             return redirect(url_for('login_business'))
         
-        user = User.query.get(session.get('user_id'))
-        if not user or user.role != 'business':
-            flash('Esta funcionalidad es solo para negocios.', 'danger')
-            return redirect(url_for('dashboard'))
+        user = User.query.get(user_id)
+        if not user or not user.is_active:
+            session.clear()
+            flash('Tu cuenta ya no está disponible. Por favor inicia sesión nuevamente.', 'danger')
+            return redirect(url_for('login_business'))
+        
+        if user.role != 'business':
+            flash('Esta funcionalidad es solo para comercios. Por favor inicia sesión como comercio.', 'danger')
+            return redirect(url_for('login_business'))
         
         return f(*args, **kwargs)
     return decorated_function
 
 
 class AuthMiddleware:
-    """Middleware para validar autenticación en cada request."""
+    """Middleware para validar autenticación en cada request - ROBUSTO."""
     
     def __init__(self, app):
         self.app = app
@@ -99,7 +128,7 @@ class AuthMiddleware:
         # Rutas públicas que no necesitan autenticación
         public_routes = [
             'index', 'login_user', 'login_business', 'register_user', 
-            'register_business', 'admin_login', 'legal_terms', 'about'
+            'register_business', 'admin_login', 'legal_terms', 'about', 'logout', 'logout_all'
         ]
         
         # Si es una ruta pública, permitir acceso
@@ -110,22 +139,32 @@ class AuthMiddleware:
         if request.endpoint and request.endpoint.startswith('static'):
             return
         
-        # Si es complete_profile, permitir aunque no tenga nombre
+        # Si es complete_profile, permitir aunque no tenga nombre (pero requiere login)
         if request.endpoint == 'complete_profile':
-            return
-        
-        # Para resto de rutas, validar login y nombre
-        if request.endpoint:
-            if 'user_id' not in session:
+            user_id = session.get('user_id')
+            if not user_id:
                 flash('Por favor inicia sesión primero.', 'danger')
                 return redirect(url_for('login_user'))
+            return
+        
+        # Para resto de rutas, validar login y que usuario sea válido
+        if request.endpoint:
+            user_id = session.get('user_id')
             
-            user = User.query.get(session.get('user_id'))
+            # Sin sesión
+            if not user_id:
+                # Redirigir al login apropiado dependiendo de dónde viene
+                default_login = url_for('login_user')
+                flash('Por favor inicia sesión primero.', 'danger')
+                return redirect(default_login)
             
-            # Si no es admin y no tiene nombre, redirigir a completar perfil
-            if user and user.role != 'admin' and not user.full_name:
-                if request.endpoint != 'complete_profile':
-                    return redirect(url_for('complete_profile'))
+            # Validar que el usuario aún existe en BD
+            user = User.query.get(user_id)
+            if not user or not user.is_active:
+                # Usuario eliminado, desactivado o vieja sesión
+                session.clear()
+                flash('Tu cuenta ya no está disponible o ha sido desactivada. Por favor inicia sesión nuevamente.', 'danger')
+                return redirect(url_for('login_user'))
 
 
 class SocketIOAuth:
