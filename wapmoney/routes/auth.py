@@ -186,7 +186,7 @@ def register_auth_routes(app):
         Este dispositivo queda deslogueado inmediatamente.
         Otros dispositivos del mismo usuario NO se afectan.
         """
-        response = make_response(redirect(url_for('landing')))
+        response = make_response(redirect(url_for('index')))
         
         # Eliminar token de cookies
         response = clear_token_cookie(response)
