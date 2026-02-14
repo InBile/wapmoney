@@ -87,24 +87,39 @@
           <li class="wm-tx-item {% if not tx.is_seen %}wm-tx-unseen{% endif %}">
             <div class="wm-tx-content">
               <div class="wm-tx-info">
-                <span class="wm-tag">{{ tx.type }}</span>
+                <span class="wm-tag">
+                  {% if tx.type == 'sent' %}
+                    📤 Enviado
+                  {% elif tx.type == 'received' %}
+                    📥 Recibido
+                  {% elif tx.type == 'recharge' %}
+                    🔋 Recarga
+                  {% elif tx.type == 'invoice' %}
+                    📋 Factura
+                  {% else %}
+                    {{ tx.type|capitalize }}
+                  {% endif %}
+                </span>
                 {% if not tx.is_seen %}
                 <span class="wm-notification-badge"></span>
                 {% endif %}
               </div>
-              <p class="wm-muted">
+              <p class="wm-muted" style="margin: 4px 0 0 0; font-size: 12px;">
                 {{ tx.timestamp.strftime("%d/%m/%Y %H:%M") }}
               </p>
             </div>
             <div class="wm-amount {{ 'wm-amount-out' if tx.sender_id == user.id else 'wm-amount-in' }}">
-              {% if tx.sender_id == user.id %}-{% else %}+{% endif %}
-              {{ "%.2f"|format(tx.amount) }} XAF
+              <span class="wm-amount-sign">{% if tx.sender_id == user.id %}-{% else %}+{% endif %}</span>
+              <span class="wm-amount-value">{{ "%.2f"|format(tx.amount) }}</span>
+              <span class="wm-amount-currency">XAF</span>
             </div>
           </li>
           {% endfor %}
         </ul>
         {% else %}
-        <p class="wm-muted">Aún no tienes movimientos.</p>
+        <p class="wm-muted" style="text-align: center; padding: 24px 0; margin: 0;">
+          Aún no tienes movimientos.
+        </p>
         {% endif %}
       </div>
     </article>

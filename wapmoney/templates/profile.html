@@ -3,146 +3,160 @@
 {% block title %}Ver Perfil - WAP Money{% endblock %}
 
 {% block content %}
-<div class="container my-5">
+<section class="wm-section">
     <!-- Back Button -->
-    <div class="mb-4">
-        <button class="btn btn-outline-secondary btn-sm" onclick="window.history.back()">
-            <i class="fas fa-arrow-left"></i> Atrás
+    <div style="margin-bottom: 24px;">
+        <button class="wm-btn wm-btn-ghost" onclick="window.history.back()">
+            ← Atrás
         </button>
     </div>
 
-    <div class="row">
-        <div class="col-lg-6 mx-auto">
-            <!-- Profile Card -->
-            <div class="card border-0 shadow-lg" style="background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%); border-radius: 15px;">
-                <div class="card-body p-4">
-                    <!-- Profile Header -->
-                    <div class="text-center mb-4">
-                        <div class="avatar-circle mb-3" style="width: 80px; height: 80px; margin: 0 auto; background: linear-gradient(135deg, #33cc33, #00ff00); border-radius: 50%; display: flex; align-items: center; justify-content: center;">
-                            <i class="fas fa-user" style="font-size: 36px; color: white;"></i>
-                        </div>
-                        <h2 class="text-white mb-1">{{ user.name }}</h2>
-                        <p class="text-muted mb-0">
-                            {% if user.role == 'business' %}
-                                <span class="badge badge-success" style="background-color: #33cc33;">Comercio</span>
-                            {% else %}
-                                <span class="badge badge-info">Usuario</span>
-                            {% endif %}
-                        </p>
-                    </div>
+    <div class="wm-grid-2" style="max-width: 600px; margin: 0 auto;">
+        <!-- Profile Card -->
+        <article class="wm-stat-card" style="grid-column: 1 / -1;">
+            <!-- Profile Header -->
+            <div style="text-align: center; margin-bottom: 28px; padding-bottom: 24px; border-bottom: 1px solid var(--border-subtle);">
+                <div class="wm-profile-avatar" style="width: 80px; height: 80px; margin: 0 auto 16px; background: linear-gradient(135deg, var(--primary), #4cd964); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 40px;">
+                    👤
+                </div>
+                <h1 style="margin: 0 0 8px 0; font-size: 24px;">{{ user.name }}</h1>
+                <p class="wm-muted" style="margin: 0;">
+                    {% if user.role == 'business' %}
+                        Comercio
+                    {% else %}
+                        Usuario Regular
+                    {% endif %}
+                </p>
+            </div>
 
-                    <!-- Profile Information -->
-                    <div class="profile-info">
-                        <!-- Email -->
-                        <div class="info-item mb-3 pb-3 border-bottom border-secondary">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <span class="text-muted">
-                                    <i class="fas fa-envelope"></i> Correo Electrónico
-                                </span>
-                                <span class="text-white">{{ user.email }}</span>
-                            </div>
-                        </div>
+            <!-- Profile Information -->
+            <div class="wm-profile-info">
+                <!-- Email -->
+                <div class="wm-info-row">
+                    <span class="wm-info-label">
+                        📧 Correo Electrónico
+                    </span>
+                    <span class="wm-info-value">{{ user.email }}</span>
+                </div>
 
-                        <!-- Phone -->
-                        <div class="info-item mb-3 pb-3 border-bottom border-secondary">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <span class="text-muted">
-                                    <i class="fas fa-phone"></i> Teléfono
-                                </span>
-                                <span class="text-white">{{ user.phone or 'No registrado' }}</span>
-                            </div>
-                        </div>
+                <!-- Phone -->
+                <div class="wm-info-row">
+                    <span class="wm-info-label">
+                        📱 Teléfono
+                    </span>
+                    <span class="wm-info-value">{{ user.phone or '—' }}</span>
+                </div>
 
-                        <!-- WAP Code -->
-                        <div class="info-item mb-3 pb-3 border-bottom border-secondary">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <span class="text-muted">
-                                    <i class="fas fa-qrcode"></i> Código WAP
-                                </span>
-                                <span class="text-success" style="color: #33cc33 !important; font-weight: bold;">{{ user.wap_code }}</span>
-                            </div>
-                        </div>
+                <!-- WAP Code -->
+                <div class="wm-info-row">
+                    <span class="wm-info-label">
+                        🔑 Código WAP
+                    </span>
+                    <span class="wm-info-value" style="color: var(--primary); font-weight: 600;">{{ user.wap_code }}</span>
+                </div>
 
-                        <!-- Account Created -->
-                        <div class="info-item mb-3 pb-3 border-bottom border-secondary">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <span class="text-muted">
-                                    <i class="fas fa-calendar"></i> Cuenta Creada
-                                </span>
-                                <span class="text-white">{{ user.created_at.strftime('%d/%m/%Y') if user.created_at else 'N/A' }}</span>
-                            </div>
-                        </div>
+                <!-- Account Created -->
+                <div class="wm-info-row">
+                    <span class="wm-info-label">
+                        📅 Cuenta Creada
+                    </span>
+                    <span class="wm-info-value">{{ user.created_at.strftime('%d/%m/%Y') if user.created_at else 'N/A' }}</span>
+                </div>
 
-                        <!-- Wallet Balance -->
-                        {% if wallet %}
-                        <div class="info-item mb-3 pb-3 border-bottom border-secondary">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <span class="text-muted">
-                                    <i class="fas fa-wallet"></i> Saldo Actual
-                                </span>
-                                <span class="text-success" style="color: #33cc33 !important; font-size: 1.1em; font-weight: bold;">
-                                    ${{ "%.2f"|format(wallet.balance) }}
-                                </span>
-                            </div>
-                        </div>
-                        {% endif %}
+                <!-- Wallet Balance -->
+                {% if wallet %}
+                <div class="wm-info-row">
+                    <span class="wm-info-label">
+                        💰 Saldo Actual
+                    </span>
+                    <span class="wm-info-value" style="color: var(--primary); font-size: 1.1em; font-weight: 700;">
+                        {{ "%.2f"|format(wallet.balance) }} XAF
+                    </span>
+                </div>
+                {% endif %}
+            </div>
 
-                        <!-- Transaction Stats -->
-                        <div class="row mt-4">
-                            <div class="col-6 text-center">
-                                <div class="stat-box p-3 rounded" style="background: rgba(51, 204, 51, 0.1); border-left: 3px solid #33cc33;">
-                                    <p class="text-muted mb-1 small">Enviado</p>
-                                    <p class="text-success" style="color: #33cc33 !important; font-size: 1.3em; font-weight: bold;">
-                                        ${{ "%.2f"|format(total_sent) }}
-                                    </p>
-                                </div>
-                            </div>
-                            <div class="col-6 text-center">
-                                <div class="stat-box p-3 rounded" style="background: rgba(51, 204, 51, 0.1); border-left: 3px solid #33cc33;">
-                                    <p class="text-muted mb-1 small">Recibido</p>
-                                    <p class="text-success" style="color: #33cc33 !important; font-size: 1.3em; font-weight: bold;">
-                                        ${{ "%.2f"|format(total_received) }}
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Transaction Count -->
-                        <div class="mt-3 p-3 rounded text-center" style="background: rgba(51, 204, 51, 0.05);">
-                            <p class="text-muted mb-1 small">Transacciones Totales</p>
-                            <p class="text-white" style="font-size: 1.3em; font-weight: bold;">{{ transaction_count }}</p>
-                        </div>
-                    </div>
-
-                    <!-- Action Buttons -->
-                    <div class="mt-4 pt-4 border-top border-secondary">
-                        <a href="{{ url_for('dashboard') }}" class="btn btn-block" style="background-color: #33cc33; color: white; border: none; font-weight: bold; padding: 10px; border-radius: 8px;">
-                            <i class="fas fa-home"></i> Volver al Dashboard
-                        </a>
-                    </div>
+            <!-- Transaction Stats -->
+            <div style="margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--border-subtle); display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                <div class="wm-stat-mini">
+                    <p class="wm-muted" style="margin: 0 0 8px 0; font-size: 12px;">Enviado</p>
+                    <p style="margin: 0; font-size: 18px; font-weight: 700; color: var(--primary);">
+                        {{ "%.2f"|format(total_sent) }} XAF
+                    </p>
+                </div>
+                <div class="wm-stat-mini">
+                    <p class="wm-muted" style="margin: 0 0 8px 0; font-size: 12px;">Recibido</p>
+                    <p style="margin: 0; font-size: 18px; font-weight: 700; color: var(--primary);">
+                        {{ "%.2f"|format(total_received) }} XAF
+                    </p>
                 </div>
             </div>
-        </div>
+
+            <!-- Transaction Count -->
+            <div style="margin-top: 16px; padding: 16px; background: var(--primary-soft); border-radius: var(--radius-md); text-align: center;">
+                <p class="wm-muted" style="margin: 0 0 4px 0; font-size: 12px;">Transacciones Totales</p>
+                <p style="margin: 0; font-size: 20px; font-weight: 700; color: var(--primary);">{{ transaction_count }}</p>
+            </div>
+
+            <!-- Action Button -->
+            <div style="margin-top: 28px;">
+                <a href="{{ url_for('dashboard') }}" class="wm-btn wm-btn-primary" style="width: 100%; text-align: center;">
+                    Volver al Dashboard
+                </a>
+            </div>
+        </article>
     </div>
-</div>
+</section>
 
 <style>
-    .info-item {
-        transition: all 0.3s ease;
+    .wm-info-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--border-subtle);
+        transition: all 0.2s ease;
     }
 
-    .info-item:hover {
-        transform: translateX(5px);
+    .wm-info-row:last-child {
+        border-bottom: none;
     }
 
-    .stat-box {
-        transition: all 0.3s ease;
-        background-color: rgba(51, 204, 51, 0.05) !important;
+    .wm-info-row:hover {
+        transform: translateX(4px);
     }
 
-    .stat-box:hover {
-        background-color: rgba(51, 204, 51, 0.15) !important;
-        transform: translateY(-3px);
+    .wm-info-label {
+        color: var(--text-muted);
+        font-size: 13px;
+        font-weight: 500;
+    }
+
+    .wm-info-value {
+        color: var(--text-main);
+        font-size: 14px;
+        font-weight: 500;
+        text-align: right;
+        max-width: 50%;
+        word-break: break-word;
+    }
+
+    .wm-stat-mini {
+        padding: 12px;
+        border-radius: var(--radius-md);
+        background: var(--primary-soft);
+        transition: all 0.2s ease;
+    }
+
+    .wm-stat-mini:hover {
+        background: rgba(57, 255, 20, 0.2);
+        transform: translateY(-2px);
+    }
+
+    @media (max-width: 640px) {
+        .wm-info-value {
+            max-width: 100%;
+        }
     }
 </style>
 

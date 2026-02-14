@@ -92,7 +92,10 @@
       messages %}
       <div class="wm-flash-container">
         {% for category, message in messages %}
-        <div class="wm-flash wm-flash-{{ category }}">{{ message }}</div>
+        <div class="wm-flash wm-flash-{{ category }}">
+          <span>{{ message }}</span>
+          <button class="wm-flash-close" onclick="this.parentElement.remove()" title="Cerrar">×</button>
+        </div>
         {% endfor %}
       </div>
       {% endif %} {% endwith %}
