@@ -4,7 +4,12 @@
 
 {% block content %}
 <section class="wm-section wm-section-narrow">
-  <h1>Confirmar pago de factura</h1>
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+    <h1 style="margin-bottom: 0;">Confirmar pago de factura</h1>
+    <button class="btn btn-outline-secondary btn-sm" onclick="window.history.back()" style="border-radius: 8px;">
+      <i class="fas fa-arrow-left"></i> Atrás
+    </button>
+  </div>
   <p class="wm-muted">
     Vas a pagar una factura emitida por el comercio
     <strong>{{ business.email or business.phone }}</strong>.

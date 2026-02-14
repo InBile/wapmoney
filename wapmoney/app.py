@@ -20,6 +20,7 @@ from flask_caching import Cache
 from flask_socketio import SocketIO, emit, join_room, leave_room, disconnect
 import csv
 from io import StringIO
+from sqlalchemy import func
 
 # Imports que funcionan tanto como paquete como módulo directo
 try:
@@ -418,6 +419,37 @@ def create_app():
             return redirect(url_for("dashboard"))
         
         return render_template("complete_profile.html", user=user)
+
+    @app.route("/profile")
+    @login_required
+    def view_profile():
+        """Ver información del perfil del usuario actual."""
+        user = current_user()
+        if not user:
+            flash("Por favor inicia sesión.", "danger")
+            return redirect(url_for("login_user"))
+        
+        wallet = Wallet.query.filter_by(user_id=user.id).first()
+        if not wallet:
+            wallet = Wallet(user_id=user.id, balance=0)
+            db.session.add(wallet)
+            db.session.commit()
+        
+        # Estadísticas del usuario
+        total_sent = db.session.query(func.coalesce(func.sum(Transaction.amount), 0)).filter_by(sender_id=user.id).scalar()
+        total_received = db.session.query(func.coalesce(func.sum(Transaction.amount), 0)).filter_by(receiver_id=user.id).scalar()
+        transaction_count = Transaction.query.filter(
+            (Transaction.sender_id == user.id) | (Transaction.receiver_id == user.id)
+        ).count()
+        
+        return render_template(
+            "profile.html",
+            user=user,
+            wallet=wallet,
+            total_sent=total_sent,
+            total_received=total_received,
+            transaction_count=transaction_count
+        )
 
     # -----------------------
     # Rutas privadas (usuario / comercio)

@@ -38,7 +38,7 @@
               renderer: 'svg',
               loop: true,
               autoplay: true,
-              path: '{{ url_for("static", filename="animations/bar-loader.json") }}'
+              path: '{{ url_for("static", filename="animations/loader-green.json") }}'
             });
           }, 100);
         }
@@ -70,6 +70,9 @@
           {% elif (session.get('role') or current_role) == 'business' %}
           <a href="{{ url_for('business_sell') }}">Vender</a>
           {% endif %}
+          <a href="{{ url_for('view_profile') }}" class="wm-btn wm-btn-outline">
+            <i class="fas fa-user"></i> Ver Perfil
+          </a>
           <a href="{{ url_for('logout') }}" class="wm-btn wm-btn-ghost">
             Cerrar sesión
           </a>

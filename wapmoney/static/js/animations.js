@@ -109,7 +109,7 @@ class WapMoneyAnimations {
         renderer: 'svg',
         loop: false,
         autoplay: true,
-        path: '/static/animations/success.json',
+        path: '/static/animations/success-green.json',
         rendererSettings: {
           progressiveLoad: false,
           preserveAspectRatio: 'xMidYMid meet'
@@ -174,7 +174,7 @@ class WapMoneyAnimations {
             renderer: 'svg',
             loop: true,
             autoplay: true,
-            path: '/static/animations/bar-loader.json'
+            path: '/static/animations/loader-green.json'
           });
         }, 100);
       }

@@ -4,7 +4,12 @@
 
 {% block content %}
 <section class="wm-section wm-section-narrow">
-  <h1>Recibir dinero</h1>
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+    <h1 style="margin-bottom: 0;">Recibir dinero</h1>
+    <button class="btn btn-outline-secondary btn-sm" onclick="window.history.back()" style="border-radius: 8px;">
+      <i class="fas fa-arrow-left"></i> Atrás
+    </button>
+  </div>
   <p class="wm-muted">
     Quien te vaya a enviar dinero puede escanear este código QR o introducir tu
     código WAP en la opción <strong>Enviar</strong>. No se anula el envío directo por teléfono; esta opción lo complementa.
@@ -27,10 +32,10 @@
     {% endif %}
 
     <p class="wm-muted wm-receive-hint">
-      La otra persona abre <strong>Enviar</strong>, escanea este QR o pega tu código WAP, indica el monto y confirma.
+       
     </p>
     <p class="wm-muted wm-receive-https-hint">
-      Para usar el escáner de cámara desde el móvil, abre la app por <strong>https://</strong> (ej. ejecutando <code>python run_https.py</code> y entrando por https://tu-ip:5000).
+      <strong></strong> <code></code>
     </p>
   </div>
 </section>
