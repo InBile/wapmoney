@@ -5,7 +5,7 @@ Endpoints de autenticación con JWT.
 - Sesiones completamente independientes por dispositivo
 """
 
-from flask import render_template, request, redirect, url_for, flash, make_response, jsonify, g
+from flask import render_template, request, redirect, url_for, flash, make_response, jsonify, g, session
 from werkzeug.security import check_password_hash
 
 try:
@@ -56,7 +56,7 @@ def register_auth_routes(app):
         # Buscar usuario
         user = User.query.filter_by(phone=phone).first()
         
-        if not user or not check_password_hash(user.password, password):
+        if not user or not check_password_hash(user.password_hash, password):
             flash('Teléfono o contraseña incorrectos', 'error')
             return redirect(url_for('login_user'))
         
@@ -70,6 +70,14 @@ def register_auth_routes(app):
             user_role='user',
             phone_or_email=phone,
         )
+        
+        # ✅ SINCRONIZAR: Establecer session['user_id'] para compatibilidad con decoradores antiguos
+        try:
+            session['user_id'] = user.id
+            session['role'] = user.role
+            session.modified = True
+        except Exception as e:
+            app.logger.warning(f"Error setting session: {e}")
         
         # Crear respuesta
         response = make_response(redirect(url_for('dashboard')))
@@ -101,7 +109,7 @@ def register_auth_routes(app):
         # Buscar usuario
         user = User.query.filter_by(email=email).first()
         
-        if not user or not check_password_hash(user.password, password):
+        if not user or not check_password_hash(user.password_hash, password):
             flash('Email o contraseña incorrectos', 'error')
             return redirect(url_for('login_business'))
         
@@ -119,6 +127,14 @@ def register_auth_routes(app):
             user_role='business',
             phone_or_email=email,
         )
+        
+        # ✅ SINCRONIZAR: Establecer session['user_id'] para compatibilidad con decoradores antiguos
+        try:
+            session['user_id'] = user.id
+            session['role'] = user.role
+            session.modified = True
+        except Exception as e:
+            app.logger.warning(f"Error setting session: {e}")
         
         # Crear respuesta
         response = make_response(redirect(url_for('dashboard')))
@@ -150,7 +166,7 @@ def register_auth_routes(app):
         # Buscar usuario
         user = User.query.filter_by(email=email).first()
         
-        if not user or not check_password_hash(user.password, password):
+        if not user or not check_password_hash(user.password_hash, password):
             flash('Email o contraseña incorrectos', 'error')
             return redirect(url_for('login_admin'))
         
@@ -169,6 +185,14 @@ def register_auth_routes(app):
             phone_or_email=email,
         )
         
+        # ✅ SINCRONIZAR: Establecer session['user_id'] para compatibilidad con decoradores antiguos
+        try:
+            session['user_id'] = user.id
+            session['role'] = user.role
+            session.modified = True
+        except Exception as e:
+            app.logger.warning(f"Error setting session: {e}")
+        
         # Crear respuesta
         response = make_response(redirect(url_for('admin_dashboard')))
         
@@ -182,11 +206,14 @@ def register_auth_routes(app):
     @app.route('/logout', methods=['GET', 'POST'])
     def logout():
         """
-        Logout - invalida token actual.
+        Logout - invalida token actual y limpia session.
         Este dispositivo queda deslogueado inmediatamente.
         Otros dispositivos del mismo usuario NO se afectan.
         """
         response = make_response(redirect(url_for('index')))
+        
+        # Limpiar session completamente
+        session.clear()
         
         # Eliminar token de cookies
         response = clear_token_cookie(response)
