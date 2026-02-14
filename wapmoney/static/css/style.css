@@ -2285,3 +2285,382 @@ video {
 .ws-status {
   display: none !important;
 }
+
+/* ============================================
+   MICRO ANIMATIONS - BOTONES
+   ============================================ */
+
+.wm-btn {
+  position: relative;
+  overflow: hidden;
+}
+
+.wm-btn::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.3);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.wm-btn:active::after {
+  animation: wm-ripple 0.6s ease-out;
+}
+
+@keyframes wm-ripple {
+  0% {
+    width: 0;
+    height: 0;
+    opacity: 1;
+  }
+  100% {
+    width: 300px;
+    height: 300px;
+    opacity: 0;
+  }
+}
+
+.wm-btn-primary:active {
+  transform: scale(0.98);
+}
+
+.wm-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ============================================
+   TRANSACCIONES DROPDOWN
+   ============================================ */
+
+.wm-transactions-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  gap: 12px;
+}
+
+.wm-transactions-header > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.wm-tx-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.wm-dropdown-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  padding: 0;
+  font-size: 0;
+}
+
+.wm-dropdown-toggle svg {
+  width: 20px;
+  height: 20px;
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.wm-dropdown-toggle:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.wm-dropdown-toggle.wm-toggle-active svg {
+  transform: rotate(180deg);
+}
+
+.wm-transactions-dropdown {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  opacity: 0;
+}
+
+.wm-transactions-dropdown.wm-dropdown-open {
+  max-height: 600px;
+  opacity: 1;
+  animation: wm-dropdown-open 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes wm-dropdown-open {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.wm-transactions-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wm-tx-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border-subtle);
+  animation: wm-tx-item-fade 0.4s ease;
+}
+
+.wm-tx-item:last-child {
+  border-bottom: none;
+}
+
+.wm-tx-item.wm-tx-unseen {
+  background: rgba(57, 255, 20, 0.08);
+  padding: 12px 12px;
+  border-radius: var(--radius-md);
+  margin-bottom: 8px;
+}
+
+@keyframes wm-tx-item-fade {
+  0% {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.wm-tx-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.wm-tx-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wm-notification-badge {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 8px rgba(57, 255, 20, 0.6);
+  animation: wm-pulse 2s ease-in-out infinite;
+}
+
+@keyframes wm-pulse {
+  0%, 100% {
+    box-shadow: 0 0 8px rgba(57, 255, 20, 0.6), inset 0 0 0 2px var(--primary);
+  }
+  50% {
+    box-shadow: 0 0 16px rgba(57, 255, 20, 0.9), inset 0 0 0 2px var(--primary);
+  }
+}
+
+/* ============================================
+   MODAL DE ÉXITO CON ANIMACIÓN LOTTIE
+   ============================================ */
+
+.wm-success-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(5, 6, 8, 0.95);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.3s ease;
+  padding: 20px;
+}
+
+.wm-success-modal.wm-modal-open {
+  opacity: 1;
+  visibility: visible;
+}
+
+.wm-success-content {
+  background: linear-gradient(135deg, rgba(15, 17, 23, 0.95), rgba(20, 24, 36, 0.95));
+  border: 1px solid rgba(57, 255, 20, 0.2);
+  border-radius: var(--radius-lg);
+  padding: 40px;
+  text-align: center;
+  max-width: 400px;
+  animation: wm-success-slide 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  box-shadow: 0 20px 60px rgba(57, 255, 20, 0.2);
+}
+
+@keyframes wm-success-slide {
+  0% {
+    opacity: 0;
+    transform: scale(0.8) translateY(20px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.wm-success-animation {
+  width: 100px;
+  height: 100px;
+  margin: 0 auto 24px;
+}
+
+.wm-success-content h2 {
+  font-size: 24px;
+  color: var(--primary);
+  margin: 16px 0 8px 0;
+}
+
+.wm-success-content p {
+  color: var(--text-muted);
+  font-size: 14px;
+  margin: 0 0 24px 0;
+}
+
+.wm-success-content .wm-btn {
+  width: 100%;
+}
+
+/* ============================================
+   ANIMACIÓN DE CARGA MEJORADA
+   ============================================ */
+
+.wm-loader-animation {
+  width: 120px;
+  height: 120px;
+  margin: 0 auto 20px;
+}
+
+.wm-loading-screen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: radial-gradient(circle at top, #141824 0, #050608 55%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.5s ease, visibility 0.5s ease;
+}
+
+.wm-loading-screen.wm-loading-hidden {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.wm-loading-content {
+  text-align: center;
+}
+
+.wm-loading-content p {
+  font-size: 18px;
+  font-weight: 600;
+  margin-top: 16px;
+  background: linear-gradient(135deg, var(--primary), #7bff57);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ============================================
+   ANIMACIONES DE BOTONES ADICIONALES
+   ============================================ */
+
+.wm-btn-primary {
+  position: relative;
+  background: linear-gradient(135deg, var(--primary), #7bff57);
+}
+
+.wm-btn-primary::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(135deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+  opacity: 0;
+  animation: wm-shine 3s ease-in-out infinite;
+}
+
+@keyframes wm-shine {
+  0% {
+    opacity: 0;
+    transform: translateX(-100%);
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+}
+
+/* ============================================
+   RESPONSIVE ANIMATIONS
+   ============================================ */
+
+@media (max-width: 768px) {
+  .wm-success-content {
+    padding: 32px 24px;
+    max-width: 90%;
+  }
+  
+  .wm-success-animation {
+    width: 80px;
+    height: 80px;
+  }
+  
+  .wm-loader-animation {
+    width: 100px;
+    height: 100px;
+  }
+  
+  .wm-transactions-dropdown.wm-dropdown-open {
+    max-height: 400px;
+  }
+}

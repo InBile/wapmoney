@@ -14,6 +14,8 @@
       rel="stylesheet"
       href="{{ url_for('static', filename='css/style.css') }}"
     />
+    <!-- Lottie player para animaciones -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
     <script>
       // Mostrar pantalla de carga mientras la página se carga
       (function() {
@@ -22,11 +24,24 @@
         loadingScreen.className = 'wm-loading-screen';
         loadingScreen.innerHTML = `
           <div class="wm-loading-content">
-            <div class="wm-loading-spinner"></div>
+            <div id="wm-loader-animation" class="wm-loader-animation"></div>
             <p>WapMoney</p>
           </div>
         `;
         document.documentElement.appendChild(loadingScreen);
+        
+        // Inicializar animación de carga
+        if (window.lottie) {
+          setTimeout(() => {
+            window.lottie.loadAnimation({
+              container: document.getElementById('wm-loader-animation'),
+              renderer: 'svg',
+              loop: true,
+              autoplay: true,
+              path: '{{ url_for("static", filename="animations/bar-loader.json") }}'
+            });
+          }, 100);
+        }
       })();
     </script>
   </head>
@@ -92,6 +107,7 @@
     
     <!-- Scripts con defer para mejor rendimiento -->
     <script src="https://cdn.socket.io/4.5.4/socket.io.min.js" defer></script>
+    <script src="{{ url_for('static', filename='js/animations.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/notifications.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/websocket-client.js') }}" defer></script>
   </body>

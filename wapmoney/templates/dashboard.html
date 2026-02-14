@@ -7,8 +7,13 @@
   <div class="wm-dashboard-header">
     <div>
       <h1>
-        {% if user.role == 'business' %} Comercio {% elif user.role == 'admin' %}
-        Administrador {% else %} Hola {% endif %} {{ user.phone or user.email }}
+        {% if user.role == 'business' %} 
+          ¡Hola, {{ user.business_name or user.full_name or "Comercio" }}!
+        {% elif user.role == 'admin' %} 
+          ¡Hola, Administrador!
+        {% else %} 
+          ¡Hola, {{ user.full_name or "Usuario" }}!
+        {% endif %}
       </h1>
       <p class="wm-muted">
         Código WAP: <strong>{{ user.wap_code }}</strong>
@@ -61,27 +66,47 @@
     </article>
 
     <article class="wm-stat-card">
-      <h3>Últimas transacciones</h3>
-      {% if transactions %}
-      <ul class="wm-list">
-        {% for tx in transactions %}
-        <li>
-          <div>
-            <span class="wm-tag">{{ tx.type }}</span>
-            <p class="wm-muted">
-              {{ tx.timestamp.strftime("%d/%m/%Y %H:%M") }}
-            </p>
-          </div>
-          <div class="wm-amount {{ 'wm-amount-out' if tx.sender_id == user.id else 'wm-amount-in' }}">
-            {% if tx.sender_id == user.id %}-{% else %}+{% endif %}
-            {{ "%.2f"|format(tx.amount) }} XAF
-          </div>
-        </li>
-        {% endfor %}
-      </ul>
-      {% else %}
-      <p class="wm-muted">Aún no tienes movimientos.</p>
-      {% endif %}
+      <div class="wm-transactions-header">
+        <div>
+          <h3>Últimas transacciones</h3>
+          {% if transactions %}
+          <span class="wm-tx-count">{{ transactions|length }}</span>
+          {% endif %}
+        </div>
+        <button class="wm-dropdown-toggle" id="txDropdownToggle">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+      </div>
+      
+      <div class="wm-transactions-dropdown" id="txDropdown">
+        {% if transactions %}
+        <ul class="wm-list wm-transactions-list">
+          {% for tx in transactions %}
+          <li class="wm-tx-item {% if not tx.is_seen %}wm-tx-unseen{% endif %}">
+            <div class="wm-tx-content">
+              <div class="wm-tx-info">
+                <span class="wm-tag">{{ tx.type }}</span>
+                {% if not tx.is_seen %}
+                <span class="wm-notification-badge"></span>
+                {% endif %}
+              </div>
+              <p class="wm-muted">
+                {{ tx.timestamp.strftime("%d/%m/%Y %H:%M") }}
+              </p>
+            </div>
+            <div class="wm-amount {{ 'wm-amount-out' if tx.sender_id == user.id else 'wm-amount-in' }}">
+              {% if tx.sender_id == user.id %}-{% else %}+{% endif %}
+              {{ "%.2f"|format(tx.amount) }} XAF
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="wm-muted">Aún no tienes movimientos.</p>
+        {% endif %}
+      </div>
     </article>
 
     <article class="wm-stat-card">
@@ -107,5 +132,37 @@
     </article>
   </div>
 </section>
+
+<!-- Modal de éxito con animación Lottie -->
+<div id="successModal" class="wm-success-modal">
+  <div class="wm-success-content">
+    <div id="successAnimation" class="wm-success-animation"></div>
+    <h2 id="successTitle">¡Éxito!</h2>
+    <p id="successMessage">Tu transacción se completó correctamente</p>
+    <button class="wm-btn wm-btn-primary" onclick="window.WapMoney.closeSuccess()">Continuar</button>
+  </div>
+</div>
+
+<script>
+  // Control del dropdown de transacciones
+  document.addEventListener('DOMContentLoaded', function() {
+    const toggle = document.getElementById('txDropdownToggle');
+    const dropdown = document.getElementById('txDropdown');
+    
+    if (toggle && dropdown) {
+      toggle.addEventListener('click', function(e) {
+        e.stopPropagation();
+        dropdown.classList.toggle('wm-dropdown-open');
+        toggle.classList.toggle('wm-toggle-active');
+      });
+      
+      // Cerrar al hacer click afuera
+      document.addEventListener('click', function() {
+        dropdown.classList.remove('wm-dropdown-open');
+        toggle.classList.remove('wm-toggle-active');
+      });
+    }
+  });
+</script>
 {% endblock %}
 
