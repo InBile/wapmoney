@@ -37,5 +37,45 @@
     </button>
   </form>
 </section>
+
+<!-- Modal de éxito con animación Lottie -->
+<div id="successModal" class="wm-success-modal">
+  <div class="wm-success-content">
+    <div id="successAnimation" class="wm-success-animation"></div>
+    <h2 id="successTitle">¡Factura generada!</h2>
+    <p id="successMessage">Tu factura se creó correctamente y está lista para compartir</p>
+    <button class="wm-btn wm-btn-primary" onclick="window.WapMoney.closeSuccess(); setTimeout(() => window.location.href='{{ url_for(\"dashboard\") }}', 500)">Ir al dashboard</button>
+  </div>
+</div>
+
+<script>
+  // Interceptar envío del formulario para mostrar animación
+  document.addEventListener('DOMContentLoaded', function() {
+    const businessForm = document.querySelector('.wm-form');
+    
+    if (businessForm) {
+      businessForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        // Mostrar animación de carga
+        window.WapMoney.toggleLoading(true);
+        
+        // Esperar un bit y luego mostrar animación de éxito
+        setTimeout(() => {
+          window.WapMoney.toggleLoading(false);
+          window.WapMoney.showSuccess('¡Factura generada!', 'Tu factura se creó correctamente y está lista para compartir', 3000);
+          
+          // Redirigir al dashboard después de 3.5 segundos
+          setTimeout(() => {
+            window.location.href = '{{ url_for("dashboard") }}';
+          }, 3500);
+        }, 1000);
+        
+        // El formulario continúa su envío normal
+        this.submit();
+      });
+    }
+  });
+</script>
 {% endblock %}
 

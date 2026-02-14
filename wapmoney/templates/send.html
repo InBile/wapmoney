@@ -82,6 +82,16 @@
   </form>
 </section>
 
+<!-- Modal de éxito con animación Lottie -->
+<div id="successModal" class="wm-success-modal">
+  <div class="wm-success-content">
+    <div id="successAnimation" class="wm-success-animation"></div>
+    <h2 id="successTitle">¡Dinero enviado!</h2>
+    <p id="successMessage">Tu transferencia se completó exitosamente</p>
+    <button class="wm-btn wm-btn-primary" onclick="window.WapMoney.closeSuccess(); setTimeout(() => window.location.href='{{ url_for(\"dashboard\") }}', 500)">Ir al dashboard</button>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
 <script>
   const scanBtn = document.getElementById("scanWAPBtn");
@@ -90,10 +100,38 @@
   const video = document.getElementById("qr-video");
   const wapInput = document.getElementById("target_wap");
   const cameraUnavailableMsg = document.getElementById("cameraUnavailableMsg");
+  const sendForm = document.querySelector('.wm-form');
   let stream = null;
   let scanning = false;
 
   if (cameraUnavailableMsg && location.protocol !== "https:" && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") cameraUnavailableMsg.style.display = "block";
+
+  // Interceptar envío del formulario para mostrar animación
+  if (sendForm) {
+    sendForm.addEventListener('submit', function(e) {
+      e.preventDefault();
+      
+      // Mostrar animación de carga
+      window.WapMoney.toggleLoading(true);
+      
+      // Esperar a que se envíe el formulario
+      setTimeout(() => {
+        // Enviar formulario realmente
+        window.WapMoney.toggleLoading(false);
+        
+        // Mostrar animación de éxito
+        window.WapMoney.showSuccess('¡Dinero enviado!', 'Tu transferencia se completó exitosamente', 3000);
+        
+        // Redirigir al dashboard después de 3.5 segundos
+        setTimeout(() => {
+          window.location.href = '{{ url_for("dashboard") }}';
+        }, 3500);
+      }, 500);
+      
+      // El formulario continúa su envío normal después
+      this.submit();
+    });
+  }
 
   function setWapFromQRData(url) {
     var u = (url || "").trim();
