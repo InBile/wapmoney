@@ -4,11 +4,11 @@
 
 {% block content %}
 <section class="wm-section wm-section-narrow">
-  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-    <h1 style="margin-bottom: 0;">Enviar dinero</h1>
-    <button class="btn btn-outline-secondary btn-sm" onclick="window.history.back()" style="border-radius: 8px;">
-      <i class="fas fa-arrow-left"></i> Atrás
+  <div class="wm-page-header">
+    <button type="button" class="wm-btn-back" onclick="window.history.back()" aria-label="Atrás">
+      <i class="fas fa-arrow-left"></i><span class="wm-btn-back-text">Atrás</span>
     </button>
+    <h1 class="wm-page-title">Enviar dinero</h1>
   </div>
   <p class="wm-muted">
     Saldo actual:

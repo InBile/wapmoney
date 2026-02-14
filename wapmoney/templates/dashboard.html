@@ -8,7 +8,7 @@
     <div>
       <h1>
         {% if user.role == 'business' %} 
-          ¡Hola, {{ user.business_name or user.full_name or "Comercio" }}!
+          ¡Hola, {{ user.full_name or "Comercio" }}!
         {% elif user.role == 'admin' %} 
           ¡Hola, Administrador!
         {% else %} 

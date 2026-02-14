@@ -2249,7 +2249,7 @@ video {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
+  justify-content: center;
 }
 
 .wm-loader-animation {
@@ -2258,14 +2258,62 @@ video {
   flex-shrink: 0;
 }
 
-.wm-loading-text {
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--text-main);
-  text-transform: uppercase;
+/* Page header con botón Atrás (evita conflicto con título en móvil) */
+.wm-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
 }
 
+.wm-page-header .wm-page-title {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+}
+
+.wm-btn-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated-soft);
+  color: var(--text-main);
+  font-size: 14px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.wm-btn-back:hover {
+  background: var(--bg-elevated);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+@media (max-width: 600px) {
+  .wm-page-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .wm-page-header .wm-page-title {
+    font-size: 1.35rem;
+    line-height: 1.3;
+  }
+
+  .wm-btn-back-text {
+    display: none;
+  }
+
+  .wm-btn-back {
+    padding: 8px 10px;
+  }
+}
 
 /* Confirm Modal */
 .wm-confirm-modal {
