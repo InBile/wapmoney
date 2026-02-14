@@ -59,8 +59,12 @@ def register_auth_routes(app):
             )
             
             # ✅ SINCRONIZAR: Establecer session['user_id'] para compatibilidad con decoradores antiguos
-            session['user_id'] = user.id
-            session['role'] = user.role
+            try:
+                session['user_id'] = user.id
+                session['role'] = user.role
+                session.modified = True  # Forzar Flask a guardar la sesión
+            except Exception as e:
+                app.logger.warning(f"Error setting session: {e}")  # Loguear pero continuar
             
             # Devolver token en cookie segura
             response = make_response(redirect(url_for('dashboard')))
@@ -110,8 +114,12 @@ def register_auth_routes(app):
             )
             
             # ✅ SINCRONIZAR: Establecer session['user_id'] para compatibilidad con decoradores antiguos
-            session['user_id'] = user.id
-            session['role'] = user.role
+            try:
+                session['user_id'] = user.id
+                session['role'] = user.role
+                session.modified = True  # Forzar Flask a guardar la sesión
+            except Exception as e:
+                app.logger.warning(f"Error setting session: {e}")  # Loguear pero continuar
             
             response = make_response(redirect(url_for('dashboard')))
             response.set_cookie(
@@ -160,8 +168,12 @@ def register_auth_routes(app):
             )
             
             # ✅ SINCRONIZAR: Establecer session['user_id'] para compatibilidad con decoradores antiguos
-            session['user_id'] = user.id
-            session['role'] = user.role
+            try:
+                session['user_id'] = user.id
+                session['role'] = user.role
+                session.modified = True  # Forzar Flask a guardar la sesión
+            except Exception as e:
+                app.logger.warning(f"Error setting session: {e}")  # Loguear pero continuar
             
             response = make_response(redirect(url_for('admin_dashboard')))
             response.set_cookie(
