@@ -76,8 +76,8 @@ def register_auth_routes(app):
             session['user_id'] = user.id
             session['role'] = user.role
             session.modified = True
-        except Exception as e:
-            app.logger.warning(f"Error setting session: {e}")
+        except Exception:
+            pass  # Si hay error estableciendo session, continuar de todas formas
         
         # Crear respuesta
         response = make_response(redirect(url_for('dashboard')))
@@ -133,8 +133,8 @@ def register_auth_routes(app):
             session['user_id'] = user.id
             session['role'] = user.role
             session.modified = True
-        except Exception as e:
-            app.logger.warning(f"Error setting session: {e}")
+        except Exception:
+            pass  # Si hay error estableciendo session, continuar de todas formas
         
         # Crear respuesta
         response = make_response(redirect(url_for('dashboard')))
@@ -190,8 +190,8 @@ def register_auth_routes(app):
             session['user_id'] = user.id
             session['role'] = user.role
             session.modified = True
-        except Exception as e:
-            app.logger.warning(f"Error setting session: {e}")
+        except Exception:
+            pass  # Si hay error estableciendo session, continuar de todas formas
         
         # Crear respuesta
         response = make_response(redirect(url_for('admin_dashboard')))

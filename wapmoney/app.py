@@ -267,7 +267,6 @@ def create_app():
             return {"current_user_obj": user, "current_role": role or (user.role if user else None)}
         
         return {"current_user_obj": None, "current_role": None}
-        return {"current_user_obj": None, "current_role": None}
 
     def create_user_wallet_and_qr(user: User):
         """Crea la wallet asociada y el QR de tarjeta digital."""
