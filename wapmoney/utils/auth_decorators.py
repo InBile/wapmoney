@@ -5,8 +5,8 @@ Decoradores y middlewares para validación de autenticación y perfiles
 
 from functools import wraps
 from flask import session, redirect, url_for, flash, request
-from models.user import User
-from models import db
+from ..models.user import User
+from ..models import db
 
 
 def login_required(f):

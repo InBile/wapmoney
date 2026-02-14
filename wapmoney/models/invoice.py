@@ -1,7 +1,7 @@
 from sqlalchemy import Column, Integer, Numeric, String, DateTime, Boolean, ForeignKey, Index
 from datetime import datetime, timedelta
 
-from models import db
+from . import db
 
 
 def default_expires_at():

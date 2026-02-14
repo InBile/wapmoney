@@ -1,6 +1,6 @@
 from sqlalchemy import Column, Integer, String, Boolean, Index, DateTime
 from datetime import datetime
-from models import db
+from . import db
 
 class User(db.Model):
     __tablename__ = "user"

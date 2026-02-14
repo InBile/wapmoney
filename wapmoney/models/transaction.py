@@ -1,7 +1,7 @@
 from sqlalchemy import Column, Integer, Numeric, String, DateTime, ForeignKey, Index
 from sqlalchemy.orm import relationship
 from datetime import datetime
-from models import db
+from . import db
 
 class Transaction(db.Model):
     __tablename__ = "transaction"

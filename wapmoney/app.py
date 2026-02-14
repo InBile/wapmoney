@@ -8,6 +8,7 @@ from flask import (
     flash,
     send_from_directory,
     jsonify,
+    g,
 )
 import os
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -20,19 +21,20 @@ from flask_socketio import SocketIO, emit, join_room, leave_room, disconnect
 import csv
 from io import StringIO
 
-from config import DevConfig
-from models import db
-from models.user import User
-from models.wallet import Wallet
-from models.transaction import Transaction
-from models.recharge_ticket import RechargeTicket
-from models.invoice import Invoice
-from utils.code_generator import generate_wap_code
-from utils.qr_generator import generate_qr
-from utils.performance import paginate_query, RateLimiter, cache
-from utils.metrics import metrics
-from utils.license import verify_license, ensure_license_file
-from utils.auth_decorators import (
+from .config import DevConfig
+from .models import db
+from .models.user import User
+from .models.wallet import Wallet
+from .models.transaction import Transaction
+from .models.recharge_ticket import RechargeTicket
+from .models.invoice import Invoice
+from .utils.code_generator import generate_wap_code
+from .utils.qr_generator import generate_qr
+from .utils.performance import paginate_query, RateLimiter, cache
+from .utils.metrics import metrics
+from .utils.license import verify_license, ensure_license_file
+from .utils.jwt_manager import extract_token_from_request, verify_jwt_token
+from .utils.auth_decorators import (
     login_required, 
     name_required, 
     admin_required, 
@@ -40,6 +42,7 @@ from utils.auth_decorators import (
     AuthMiddleware,
     SocketIOAuth
 )
+from .routes.auth import register_auth_routes
 
 # Variables globales para SocketIO
 socketio = None
@@ -197,8 +200,28 @@ def create_app():
     admin_required = role_required("admin")
 
     @app.before_request
-    def sync_session_role():
-        """Mantener session['role'] sincronizado con la BD para que el menú no cambie al volver atrás."""
+    def jwt_and_session_middleware():
+        """
+        Middleware JWT para validar tokens en cada request.
+        Soporta tanto JWT como sesiones Flask para transición suave.
+        """
+        # Intentar validar JWT primero
+        token = extract_token_from_request(request)
+        
+        if token:
+            is_valid, payload = verify_jwt_token(token)
+            if is_valid:
+                # Token JWT válido - cargar usuario en g.user
+                g.user = {
+                    'id': payload['user_id'],
+                    'role': payload['user_role'],
+                    'phone_or_email': payload['phone_or_email'],
+                    'device_id': payload['device_id'],
+                }
+                g.token = token
+                return  # No continuar con validación de sesión
+        
+        # Fallback a sesión Flask existente
         if session.get("user_id"):
             # Usar caché para reducir queries
             cache_key = f"user_{session['user_id']}"
@@ -224,7 +247,18 @@ def create_app():
 
     @app.context_processor
     def inject_current_user_and_role():
-        """Inyectar usuario y rol en todas las plantillas para menús consistentes."""
+        """
+        Inyectar usuario y rol en todas las plantillas.
+        Primero intenta JWT (g.user), luego fallback a sesión Flask.
+        """
+        # Prioridad: JWT > Sesión Flask
+        if hasattr(g, 'user') and g.user:
+            # JWT activo - buscar user object para templates
+            user = User.query.get(g.user['id'])
+            role = g.user['role']
+            return {"current_user_obj": user, "current_role": role}
+        
+        # Fallback a sesión Flask
         uid = session.get("user_id")
         role = session.get("role")
         if uid:
@@ -235,6 +269,8 @@ def create_app():
                 if user:
                     cache.set(cache_key, user, timeout=300)
             return {"current_user_obj": user, "current_role": role or (user.role if user else None)}
+        
+        return {"current_user_obj": None, "current_role": None}
         return {"current_user_obj": None, "current_role": None}
 
     def create_user_wallet_and_qr(user: User):
@@ -349,121 +385,11 @@ def create_app():
 
         return render_template("auth_register_business.html")
 
-    @app.route("/login/user", methods=["GET", "POST"])
-    @limiter.limit("5 per minute")  # Rate limit: máx 5 intentos por minuto
-    def login_user():
-        if request.method == "POST":
-            phone = (request.form.get("phone") or "").strip()
-            password = request.form.get("password")
+    # ==========================================
+    # RUTAS DE AUTENTICACIÓN - MOVIDAS A routes/auth.py
+    # Se implementan con JWT stateless
+    # ==========================================
 
-            if not phone or not password:
-                flash("Teléfono y contraseña requeridos.", "danger")
-                return redirect(url_for("login_user"))
-
-            user = User.query.filter_by(phone=phone, role="user").first()
-            if not user or not check_password_hash(user.password_hash, password):
-                flash("Credenciales incorrectas.", "danger")
-                return redirect(url_for("login_user"))
-
-            if not user.is_active:
-                flash("Tu cuenta está desactivada. Contacta soporte.", "danger")
-                return redirect(url_for("login_user"))
-
-            session["user_id"] = user.id
-            session["role"] = user.role
-            # Cachear usuario
-            cache_key = f"user_{user.id}"
-            cache.set(cache_key, user, timeout=300)
-            try:
-                metrics.register_session(user.id)
-            except Exception:
-                pass
-            
-            flash("Has iniciado sesión.", "success")
-            return redirect(url_for("dashboard"))
-
-        return render_template("auth_login_user.html")
-
-    @app.route("/login/business", methods=["GET", "POST"])
-    @limiter.limit("5 per minute")
-    def login_business():
-        if request.method == "POST":
-            email = (request.form.get("email") or "").strip()
-            password = request.form.get("password")
-
-            if not email or not password:
-                flash("Email y contraseña requeridos.", "danger")
-                return redirect(url_for("login_business"))
-
-            user = User.query.filter_by(email=email, role="business").first()
-            if not user or not check_password_hash(user.password_hash, password):
-                flash("Credenciales incorrectas.", "danger")
-                return redirect(url_for("login_business"))
-
-            if not user.is_active:
-                flash("Tu cuenta está desactivada. Contacta soporte.", "danger")
-                return redirect(url_for("login_business"))
-
-            session["user_id"] = user.id
-            session["role"] = user.role
-            cache_key = f"user_{user.id}"
-            cache.set(cache_key, user, timeout=300)
-            try:
-                metrics.register_session(user.id)
-            except Exception:
-                pass
-            
-            flash("Has iniciado sesión como comercio.", "success")
-            return redirect(url_for("dashboard"))
-
-        return render_template("auth_login_business.html")
-
-    @app.route("/admin/login", methods=["GET", "POST"])
-    @limiter.limit("3 per minute")
-    def login_admin():
-        if request.method == "POST":
-            email = (request.form.get("email") or "").strip()
-            password = request.form.get("password")
-
-            if not email or not password:
-                flash("Email y contraseña requeridos.", "danger")
-                return redirect(url_for("login_admin"))
-
-            user = User.query.filter_by(email=email, role="admin").first()
-            if not user or not check_password_hash(user.password_hash, password):
-                flash("Credenciales incorrectas.", "danger")
-                return redirect(url_for("login_admin"))
-
-            if not user.is_active:
-                flash("Tu cuenta admin está desactivada.", "danger")
-                return redirect(url_for("login_admin"))
-
-            session["user_id"] = user.id
-            session["role"] = user.role
-            cache_key = f"user_{user.id}"
-            cache.set(cache_key, user, timeout=300)
-            try:
-                metrics.register_session(user.id)
-            except Exception:
-                pass
-            
-            flash("Has iniciado sesión como administrador.", "success")
-            return redirect(url_for("admin_dashboard"))
-
-        return render_template("auth_login_admin.html")
-
-    @app.route("/logout")
-    def logout():
-        user_id = session.get("user_id")
-        session.pop("user_id", None)
-        session.pop("role", None)
-        try:
-            if user_id:
-                metrics.unregister_session(user_id)
-        except Exception:
-            pass
-        flash("Sesión cerrada.", "info")
-        return redirect(url_for("index"))
 
     @app.route("/profile/complete", methods=["GET", "POST"])
     @login_required
@@ -1496,6 +1422,11 @@ def create_app():
                 app.logger.error(f"⚠️  Error en ensure_admin_exists: {e}")
                 # Marcar como inicializado aunque haya error, para evitar loops
                 app._admin_initialized = True
+
+    # ==========================================
+    # REGISTRAR RUTAS DE AUTENTICACIÓN JWT
+    # ==========================================
+    register_auth_routes(app)
 
     return app
 

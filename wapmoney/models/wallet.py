@@ -1,5 +1,5 @@
 from sqlalchemy import Column, Integer, Numeric, ForeignKey, Index
-from models import db
+from . import db
 
 class Wallet(db.Model):
     __tablename__ = "wallet"
