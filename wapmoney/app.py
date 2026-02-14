@@ -187,44 +187,13 @@ def create_app():
         cache_key = f"user_{uid}"
         user = cache.get(cache_key)
         if user is None:
-            from models.user import User
             user = User.query.get(uid)
             if user:
                 cache.set(cache_key, user, timeout=300)
         return user
 
-    def login_required(view_func):
-        from functools import wraps
-
-        @wraps(view_func)
-        def wrapped(*args, **kwargs):
-            if not session.get("user_id"):
-                flash("Debes iniciar sesión para acceder a esta página.", "warning")
-                return redirect(url_for("login_user"))
-            return view_func(*args, **kwargs)
-
-        return wrapped
-
-    def role_required(*roles):
-        from functools import wraps
-
-        def decorator(view_func):
-            @wraps(view_func)
-            def wrapped(*args, **kwargs):
-                user = current_user()
-                if not user:
-                    flash("Debes iniciar sesión para acceder a esta página.", "warning")
-                    return redirect(url_for("login_user"))
-                if user.role not in roles:
-                    flash("No tienes permisos para acceder aquí.", "danger")
-                    return redirect(url_for("index"))
-                return view_func(*args, **kwargs)
-
-            return wrapped
-
-        return decorator
-
-    admin_required = role_required("admin")
+    # ✅ NOTA: @login_required, @name_required, @admin_required, @business_required
+    # se importan desde utils.auth_decorators. No redefinir aquí para evitar conflictos.
 
     @app.before_request
     def jwt_and_session_middleware():
