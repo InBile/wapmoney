@@ -21,28 +21,55 @@ from flask_socketio import SocketIO, emit, join_room, leave_room, disconnect
 import csv
 from io import StringIO
 
-from .config import DevConfig
-from .models import db
-from .models.user import User
-from .models.wallet import Wallet
-from .models.transaction import Transaction
-from .models.recharge_ticket import RechargeTicket
-from .models.invoice import Invoice
-from .utils.code_generator import generate_wap_code
-from .utils.qr_generator import generate_qr
-from .utils.performance import paginate_query, RateLimiter, cache
-from .utils.metrics import metrics
-from .utils.license import verify_license, ensure_license_file
-from .utils.jwt_manager import extract_token_from_request, verify_jwt_token
-from .utils.auth_decorators import (
-    login_required, 
-    name_required, 
-    admin_required, 
-    business_required,
-    AuthMiddleware,
-    SocketIOAuth
-)
-from .routes.auth import register_auth_routes
+# Imports que funcionan tanto como paquete como módulo directo
+try:
+    # Intentar imports relativos (cuando se importa como wapmoney.app)
+    from .config import DevConfig
+    from .models import db
+    from .models.user import User
+    from .models.wallet import Wallet
+    from .models.transaction import Transaction
+    from .models.recharge_ticket import RechargeTicket
+    from .models.invoice import Invoice
+    from .utils.code_generator import generate_wap_code
+    from .utils.qr_generator import generate_qr
+    from .utils.performance import paginate_query, RateLimiter, cache
+    from .utils.metrics import metrics
+    from .utils.license import verify_license, ensure_license_file
+    from .utils.jwt_manager import extract_token_from_request, verify_jwt_token
+    from .utils.auth_decorators import (
+        login_required, 
+        name_required, 
+        admin_required, 
+        business_required,
+        AuthMiddleware,
+        SocketIOAuth
+    )
+    from .routes.auth import register_auth_routes
+except ImportError:
+    # Fallback a imports absolutos (cuando Gunicorn importa directamente)
+    from config import DevConfig
+    from models import db
+    from models.user import User
+    from models.wallet import Wallet
+    from models.transaction import Transaction
+    from models.recharge_ticket import RechargeTicket
+    from models.invoice import Invoice
+    from utils.code_generator import generate_wap_code
+    from utils.qr_generator import generate_qr
+    from utils.performance import paginate_query, RateLimiter, cache
+    from utils.metrics import metrics
+    from utils.license import verify_license, ensure_license_file
+    from utils.jwt_manager import extract_token_from_request, verify_jwt_token
+    from utils.auth_decorators import (
+        login_required, 
+        name_required, 
+        admin_required, 
+        business_required,
+        AuthMiddleware,
+        SocketIOAuth
+    )
+    from routes.auth import register_auth_routes
 
 # Variables globales para SocketIO
 socketio = None

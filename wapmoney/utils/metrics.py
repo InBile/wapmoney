@@ -6,10 +6,17 @@ from datetime import datetime, timedelta
 from threading import Lock
 from collections import deque
 from flask import current_app
-from ..models import db
-from ..models.transaction import Transaction
-from ..models.user import User
-from ..models.wallet import Wallet
+
+try:
+    from ..models import db
+    from ..models.transaction import Transaction
+    from ..models.user import User
+    from ..models.wallet import Wallet
+except ImportError:
+    from models import db
+    from models.transaction import Transaction
+    from models.user import User
+    from models.wallet import Wallet
 
 
 class MetricsCollector:

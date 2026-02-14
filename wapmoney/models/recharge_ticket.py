@@ -1,6 +1,9 @@
 from sqlalchemy import Column, Integer, String, Numeric, Boolean, DateTime, Index
 from datetime import datetime
-from . import db
+try:
+    from . import db
+except ImportError:
+    from models import db
 
 class RechargeTicket(db.Model):
     __tablename__ = "recharge_ticket"

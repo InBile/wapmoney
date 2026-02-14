@@ -7,15 +7,30 @@ Endpoints de autenticación con JWT.
 
 from flask import render_template, request, redirect, url_for, flash, make_response, jsonify, g
 from werkzeug.security import check_password_hash
-from ..models import db
-from ..models.user import User
-from ..utils.jwt_manager import (
-    create_jwt_token,
-    set_token_cookie,
-    clear_token_cookie,
-    extract_token_from_request,
-    require_jwt_auth,
-)
+
+try:
+    from ..models import db
+    from ..models.user import User
+except ImportError:
+    from models import db
+    from models.user import User
+
+try:
+    from ..utils.jwt_manager import (
+        create_jwt_token,
+        set_token_cookie,
+        clear_token_cookie,
+        extract_token_from_request,
+        require_jwt_auth,
+    )
+except ImportError:
+    from utils.jwt_manager import (
+        create_jwt_token,
+        set_token_cookie,
+        clear_token_cookie,
+        extract_token_from_request,
+        require_jwt_auth,
+    )
 
 
 def register_auth_routes(app):

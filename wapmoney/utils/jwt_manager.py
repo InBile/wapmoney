@@ -9,7 +9,11 @@ import secrets
 from datetime import datetime, timedelta
 from functools import wraps
 from flask import request, jsonify, make_response, g
-from ..config import DevConfig
+
+try:
+    from ..config import DevConfig
+except ImportError:
+    from config import DevConfig
 
 # Token expiration time (24 hours)
 TOKEN_EXPIRY_HOURS = 24
